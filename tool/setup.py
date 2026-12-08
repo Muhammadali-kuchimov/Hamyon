@@ -1,6 +1,8 @@
+PS D:\Proyektlarim\Hamyon-main\Hamyon-main> Get-Content tool\setup.py
+>>
 #!/usr/bin/env python3
 """
-Hamyon — platforma papkalarini yaratish va sozlash (bir marta ishga tushiring).
+Hamyon вЂ” platforma papkalarini yaratish va sozlash (bir marta ishga tushiring).
 
     python tool/setup.py
 
@@ -9,7 +11,7 @@ Nima qiladi:
   2. Android: ruxsatlar, eslatma qabul qiluvchilari, nutqni aniqlash so'rovi, desugaring
   3. iOS: mikrofon, nutq, kamera, galereya ruxsat matnlari
   4. flutter pub get
-Qayta ishga tushirish xavfsiz — allaqachon qo'shilgan narsalar takrorlanmaydi.
+Qayta ishga tushirish xavfsiz вЂ” allaqachon qo'shilgan narsalar takrorlanmaydi.
 """
 import os
 import plistlib
@@ -120,7 +122,7 @@ def patch_file(path, fn):
     if new != old:
         with open(path, "w", encoding="utf-8") as f:
             f.write(new)
-        print("  ✓", os.path.relpath(path, ROOT))
+        print("  вњ“", os.path.relpath(path, ROOT))
     else:
         print("  =", os.path.relpath(path, ROOT), "(o'zgarish shart emas)")
 
@@ -139,7 +141,7 @@ def copy_icons():
             if f.endswith(".png") and os.path.exists(os.path.join(src, f)):
                 shutil.copyfile(os.path.join(src, f), os.path.join(ios_dir, f))
                 n += 1
-    print(f"  ✓ ilova ikonkasi ({n} fayl)")
+    print(f"  вњ“ ilova ikonkasi ({n} fayl)")
 
 
 def main():
@@ -156,7 +158,7 @@ def main():
     plist = os.path.join(ROOT, "ios", "Runner", "Info.plist")
     if os.path.exists(plist):
         patch_plist(plist)
-        print("  ✓ ios/Runner/Info.plist")
+        print("  вњ“ ios/Runner/Info.plist")
     run(["flutter", "pub", "get"])
     print("\nTayyor! APK uchun:  flutter build apk --release")
 
