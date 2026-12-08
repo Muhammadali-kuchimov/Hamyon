@@ -1,17 +1,16 @@
-PS D:\Proyektlarim\Hamyon-main\Hamyon-main> Get-Content tool\setup.py
->>
 #!/usr/bin/env python3
 """
-Hamyon вЂ” platforma papkalarini yaratish va sozlash (bir marta ishga tushiring).
+Hamyon — platforma papkalarini yaratish va sozlash (bir marta ishga tushiring).
 
     python tool/setup.py
 
 Nima qiladi:
   1. `flutter create` bilan android/ va ios/ papkalarini yaratadi (lib/ ga tegmaydi)
-  2. Android: ruxsatlar, eslatma qabul qiluvchilari, nutqni aniqlash so'rovi, desugaring
+  2. Android: ruxsatlar, eslatma qabul qiluvchilari, nutqni aniqlash so'rovi,
+     desugaring, lint o'chirish (ilova va barcha plaginlar uchun)
   3. iOS: mikrofon, nutq, kamera, galereya ruxsat matnlari
   4. flutter pub get
-Qayta ishga tushirish xavfsiz вЂ” allaqachon qo'shilgan narsalar takrorlanmaydi.
+Qayta ishga tushirish xavfsiz — allaqachon qo'shilgan narsalar takrorlanmaydi.
 """
 import os
 import plistlib
@@ -49,6 +48,44 @@ SPEECH_QUERY = """        <intent>
         </intent>
 """
 
+# Ilovaning o'z moduli uchun lint sozlamasi
+LINT_KTS = """
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+"""
+
+LINT_GROOVY = """
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+"""
+
+# Barcha modullar (plaginlar ham) uchun: lint task'larini butunlay o'chirish.
+# Plaginlar (masalan image_picker_android) o'z modullarida lint ishga tushiradi
+# va u Java versiyasi bilan mos kelmay qulaydi.
+ROOT_LINT_KTS = """
+subprojects {
+    afterEvaluate {
+        tasks.matching { it.name.startsWith("lintVital") || it.name.startsWith("lintAnalyze") }.configureEach {
+            enabled = false
+        }
+    }
+}
+"""
+
+ROOT_LINT_GROOVY = """
+subprojects {
+    afterEvaluate {
+        tasks.matching { it.name.startsWith("lintVital") || it.name.startsWith("lintAnalyze") }.configureEach {
+            enabled = false
+        }
+    }
+}
+"""
+
 IOS_KEYS = {
     "NSMicrophoneUsageDescription": "Xarajat va vazifalarni ovoz bilan qo'shish uchun mikrofon kerak.",
     "NSSpeechRecognitionUsageDescription": "Aytganingizni matnga aylantirib, yozuv yaratish uchun.",
@@ -68,6 +105,8 @@ def run(cmd):
 def patch_gradle_kts(s: str) -> str:
     if "isCoreLibraryDesugaringEnabled" not in s:
         s = s.replace("compileOptions {", "compileOptions {\n        isCoreLibraryDesugaringEnabled = true", 1)
+    if "checkReleaseBuilds" not in s:
+        s = s.replace("android {", "android {" + LINT_KTS, 1)
     if DESUGAR not in s:
         s = s.rstrip() + f'\n\ndependencies {{\n    coreLibraryDesugaring("{DESUGAR}")\n}}\n'
     return s
@@ -76,8 +115,22 @@ def patch_gradle_kts(s: str) -> str:
 def patch_gradle_groovy(s: str) -> str:
     if "coreLibraryDesugaringEnabled" not in s:
         s = s.replace("compileOptions {", "compileOptions {\n        coreLibraryDesugaringEnabled true", 1)
+    if "checkReleaseBuilds" not in s:
+        s = s.replace("android {", "android {" + LINT_GROOVY, 1)
     if DESUGAR not in s:
         s = s.rstrip() + f"\n\ndependencies {{\n    coreLibraryDesugaring '{DESUGAR}'\n}}\n"
+    return s
+
+
+def patch_root_gradle_kts(s: str) -> str:
+    if "lintVital" not in s:
+        s = s.rstrip() + "\n" + ROOT_LINT_KTS
+    return s
+
+
+def patch_root_gradle_groovy(s: str) -> str:
+    if "lintVital" not in s:
+        s = s.rstrip() + "\n" + ROOT_LINT_GROOVY
     return s
 
 
@@ -122,7 +175,7 @@ def patch_file(path, fn):
     if new != old:
         with open(path, "w", encoding="utf-8") as f:
             f.write(new)
-        print("  вњ“", os.path.relpath(path, ROOT))
+        print("  ✓", os.path.relpath(path, ROOT))
     else:
         print("  =", os.path.relpath(path, ROOT), "(o'zgarish shart emas)")
 
@@ -141,24 +194,39 @@ def copy_icons():
             if f.endswith(".png") and os.path.exists(os.path.join(src, f)):
                 shutil.copyfile(os.path.join(src, f), os.path.join(ios_dir, f))
                 n += 1
-    print(f"  вњ“ ilova ikonkasi ({n} fayl)")
+    print(f"  ✓ ilova ikonkasi ({n} fayl)")
 
 
 def main():
     run(["flutter", "create", "--org", "uz", "--project-name", "hamyon", "--platforms", "android,ios", "."])
     print("Sozlanmoqda:")
-    app = os.path.join(ROOT, "android", "app")
+
+    android_dir = os.path.join(ROOT, "android")
+    app = os.path.join(android_dir, "app")
+
+    # 1. Ilova moduli (desugaring + lint)
     kts, groovy = os.path.join(app, "build.gradle.kts"), os.path.join(app, "build.gradle")
     if os.path.exists(kts):
         patch_file(kts, patch_gradle_kts)
     elif os.path.exists(groovy):
         patch_file(groovy, patch_gradle_groovy)
+
+    # 2. Ildiz Gradle fayli: barcha modullar (plaginlar) uchun lint o'chirish
+    root_kts = os.path.join(android_dir, "build.gradle.kts")
+    root_groovy = os.path.join(android_dir, "build.gradle")
+    if os.path.exists(root_kts):
+        patch_file(root_kts, patch_root_gradle_kts)
+    elif os.path.exists(root_groovy):
+        patch_file(root_groovy, patch_root_gradle_groovy)
+
+    # 3. Manifest
     patch_file(os.path.join(app, "src", "main", "AndroidManifest.xml"), patch_manifest)
+
     copy_icons()
     plist = os.path.join(ROOT, "ios", "Runner", "Info.plist")
     if os.path.exists(plist):
         patch_plist(plist)
-        print("  вњ“ ios/Runner/Info.plist")
+        print("  ✓ ios/Runner/Info.plist")
     run(["flutter", "pub", "get"])
     print("\nTayyor! APK uchun:  flutter build apk --release")
 
