@@ -65,22 +65,32 @@ LINT_GROOVY = """
 
 # Barcha modullar (plaginlar ham) uchun: lint task'larini butunlay o'chirish.
 # Plaginlar (masalan image_picker_android) o'z modullarida lint ishga tushiradi
-# va u Java versiyasi bilan mos kelmay qulaydi.
+# va u Java versiyasi bilan mos kelmay qulaydi. taskGraph.whenReady barcha
+# task'lar ro'yxati tayyor bo'lgandan keyin ishlaydi, shuning uchun kech
+# ro'yxatdan o'tgan lint task'lari ham o'chadi.
 ROOT_LINT_KTS = """
-subprojects {
-    afterEvaluate {
-        tasks.matching { it.name.startsWith("lintVital") || it.name.startsWith("lintAnalyze") }.configureEach {
-            enabled = false
+// LINT_DISABLED: plaginlardagi lint Java versiyasi bilan mos kelmay qulaydi
+gradle.taskGraph.whenReady {
+    allTasks.forEach { task ->
+        if (task.name.startsWith("lintVital") ||
+            task.name.startsWith("lintAnalyze") ||
+            task.name.startsWith("lintReport") ||
+            task.name.startsWith("lintFix")) {
+            task.enabled = false
         }
     }
 }
 """
 
 ROOT_LINT_GROOVY = """
-subprojects {
-    afterEvaluate {
-        tasks.matching { it.name.startsWith("lintVital") || it.name.startsWith("lintAnalyze") }.configureEach {
-            enabled = false
+// LINT_DISABLED: plaginlardagi lint Java versiyasi bilan mos kelmay qulaydi
+gradle.taskGraph.whenReady { graph ->
+    graph.allTasks.each { task ->
+        if (task.name.startsWith("lintVital") ||
+            task.name.startsWith("lintAnalyze") ||
+            task.name.startsWith("lintReport") ||
+            task.name.startsWith("lintFix")) {
+            task.enabled = false
         }
     }
 }
@@ -123,13 +133,13 @@ def patch_gradle_groovy(s: str) -> str:
 
 
 def patch_root_gradle_kts(s: str) -> str:
-    if "lintVital" not in s:
+    if "LINT_DISABLED" not in s:
         s = s.rstrip() + "\n" + ROOT_LINT_KTS
     return s
 
 
 def patch_root_gradle_groovy(s: str) -> str:
-    if "lintVital" not in s:
+    if "LINT_DISABLED" not in s:
         s = s.rstrip() + "\n" + ROOT_LINT_GROOVY
     return s
 
@@ -218,6 +228,8 @@ def main():
         patch_file(root_kts, patch_root_gradle_kts)
     elif os.path.exists(root_groovy):
         patch_file(root_groovy, patch_root_gradle_groovy)
+    else:
+        print("  ! android/build.gradle(.kts) topilmadi — lint o'chirilmadi")
 
     # 3. Manifest
     patch_file(os.path.join(app, "src", "main", "AndroidManifest.xml"), patch_manifest)
