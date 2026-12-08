@@ -1,0 +1,12 @@
+{
+  "name": "hamyon-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hamyon: offline-first sinxronlash va AI serveri",
+  "main": "server.js",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}

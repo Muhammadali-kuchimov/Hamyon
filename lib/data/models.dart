@@ -1,0 +1,430 @@
+import 'package:uuid/uuid.dart';
+
+const _uuid = Uuid();
+String newId() => _uuid.v4();
+
+double _d(dynamic v) => (v as num?)?.toDouble() ?? 0;
+int? _i(dynamic v) => (v as num?)?.toInt();
+String? _s(dynamic v) => v as String?;
+
+/// Har bir yozuv `records` jadvalida JSON sifatida saqlanadi va shu shaklda sinxronlanadi.
+abstract class Entity {
+  String get id;
+  String get kind;
+  Map<String, dynamic> toMap();
+}
+
+// ───────────────────────── Moliya ─────────────────────────
+
+enum TxnType { expense, income }
+
+class Txn implements Entity {
+  @override
+  final String id;
+  TxnType type;
+  double amount;
+  String currency;
+  String categoryId;
+  String note;
+  int date; // ms
+  String source; // manual | voice | photo | text | stock
+
+  Txn({
+    String? id,
+    required this.type,
+    required this.amount,
+    this.currency = 'UZS',
+    required this.categoryId,
+    this.note = '',
+    int? date,
+    this.source = 'manual',
+  })  : id = id ?? newId(),
+        date = date ?? DateTime.now().millisecondsSinceEpoch;
+
+  @override
+  String get kind => 'txn';
+  bool get isIncome => type == TxnType.income;
+  DateTime get dateTime => DateTime.fromMillisecondsSinceEpoch(date);
+
+  @override
+  Map<String, dynamic> toMap() => {
+        'type': type.name,
+        'amount': amount,
+        'currency': currency,
+        'categoryId': categoryId,
+        'note': note,
+        'date': date,
+        'source': source,
+      };
+
+  factory Txn.fromMap(String id, Map<String, dynamic> m) => Txn(
+        id: id,
+        type: m['type'] == 'income' ? TxnType.income : TxnType.expense,
+        amount: _d(m['amount']),
+        currency: _s(m['currency']) ?? 'UZS',
+        categoryId: _s(m['categoryId']) ?? 'other',
+        note: _s(m['note']) ?? '',
+        date: _i(m['date']),
+        source: _s(m['source']) ?? 'manual',
+      );
+}
+
+class TxnCategory implements Entity {
+  @override
+  final String id;
+  String name;
+  String emoji;
+  TxnType type;
+  int color;
+  double monthlyLimit; // 0 = cheklovsiz
+
+  TxnCategory({
+    String? id,
+    required this.name,
+    required this.emoji,
+    required this.type,
+    required this.color,
+    this.monthlyLimit = 0,
+  }) : id = id ?? newId();
+
+  @override
+  String get kind => 'category';
+
+  @override
+  Map<String, dynamic> toMap() => {
+        'name': name,
+        'emoji': emoji,
+        'type': type.name,
+        'color': color,
+        'monthlyLimit': monthlyLimit,
+      };
+
+  factory TxnCategory.fromMap(String id, Map<String, dynamic> m) => TxnCategory(
+        id: id,
+        name: _s(m['name']) ?? '',
+        emoji: _s(m['emoji']) ?? '•',
+        type: m['type'] == 'income' ? TxnType.income : TxnType.expense,
+        color: _i(m['color']) ?? 0xFF94A3B8,
+        monthlyLimit: _d(m['monthlyLimit']),
+      );
+}
+
+/// Parser va AI qaytaradigan kalitlar bilan bir xil id'lar.
+List<TxnCategory> defaultCategories() => [
+      TxnCategory(id: 'food', name: 'Oziq-ovqat', emoji: '🍽️', type: TxnType.expense, color: 0xFFF97316),
+      TxnCategory(id: 'transport', name: 'Transport', emoji: '🚕', type: TxnType.expense, color: 0xFFFACC15),
+      TxnCategory(id: 'home', name: 'Uy va kommunal', emoji: '🏠', type: TxnType.expense, color: 0xFF38BDF8),
+      TxnCategory(id: 'phone', name: 'Aloqa', emoji: '📱', type: TxnType.expense, color: 0xFFA78BFA),
+      TxnCategory(id: 'shopping', name: 'Xaridlar', emoji: '🛍️', type: TxnType.expense, color: 0xFFF472B6),
+      TxnCategory(id: 'health', name: "Sog'liq", emoji: '💊', type: TxnType.expense, color: 0xFF34D399),
+      TxnCategory(id: 'education', name: "Ta'lim", emoji: '📚', type: TxnType.expense, color: 0xFF60A5FA),
+      TxnCategory(id: 'fun', name: 'Dam olish', emoji: '🎬', type: TxnType.expense, color: 0xFFE879F9),
+      TxnCategory(id: 'credit', name: 'Kredit', emoji: '🏦', type: TxnType.expense, color: 0xFFF87171),
+      TxnCategory(id: 'other', name: 'Boshqa', emoji: '📦', type: TxnType.expense, color: 0xFF94A3B8),
+      TxnCategory(id: 'salary', name: 'Oylik', emoji: '💼', type: TxnType.income, color: 0xFF22C55E),
+      TxnCategory(id: 'business', name: 'Savdo', emoji: '🏪', type: TxnType.income, color: 0xFF14B8A6),
+      TxnCategory(id: 'gift', name: "Sovg'a / bonus", emoji: '🎁', type: TxnType.income, color: 0xFFEAB308),
+      TxnCategory(id: 'other_income', name: 'Boshqa daromad', emoji: '💰', type: TxnType.income, color: 0xFF84CC16),
+    ];
+
+// ───────────────────────── Qarzlar ─────────────────────────
+
+/// gave — men berdim (menga qaytarishadi); took — men oldim (men qaytaraman)
+enum DebtDirection { gave, took }
+
+class Debt implements Entity {
+  @override
+  final String id;
+  String person;
+  double amount;
+  double paid;
+  String currency;
+  DebtDirection direction;
+  String note;
+  int date;
+  int? dueDate;
+
+  Debt({
+    String? id,
+    required this.person,
+    required this.amount,
+    this.paid = 0,
+    this.currency = 'UZS',
+    required this.direction,
+    this.note = '',
+    int? date,
+    this.dueDate,
+  })  : id = id ?? newId(),
+        date = date ?? DateTime.now().millisecondsSinceEpoch;
+
+  @override
+  String get kind => 'debt';
+  double get left => (amount - paid).clamp(0, double.infinity).toDouble();
+  bool get closed => left <= 0.009;
+
+  @override
+  Map<String, dynamic> toMap() => {
+        'person': person,
+        'amount': amount,
+        'paid': paid,
+        'currency': currency,
+        'direction': direction.name,
+        'note': note,
+        'date': date,
+        'dueDate': dueDate,
+      };
+
+  factory Debt.fromMap(String id, Map<String, dynamic> m) => Debt(
+        id: id,
+        person: _s(m['person']) ?? '',
+        amount: _d(m['amount']),
+        paid: _d(m['paid']),
+        currency: _s(m['currency']) ?? 'UZS',
+        direction: m['direction'] == 'took' ? DebtDirection.took : DebtDirection.gave,
+        note: _s(m['note']) ?? '',
+        date: _i(m['date']),
+        dueDate: _i(m['dueDate']),
+      );
+}
+
+// ───────────────────────── Maqsadlar ─────────────────────────
+
+class Goal implements Entity {
+  @override
+  final String id;
+  String title;
+  String emoji;
+  double target;
+  double saved;
+  int? deadline;
+
+  Goal({String? id, required this.title, this.emoji = '🎯', required this.target, this.saved = 0, this.deadline})
+      : id = id ?? newId();
+
+  @override
+  String get kind => 'goal';
+  double get progress => target <= 0 ? 0 : (saved / target).clamp(0, 1).toDouble();
+
+  @override
+  Map<String, dynamic> toMap() =>
+      {'title': title, 'emoji': emoji, 'target': target, 'saved': saved, 'deadline': deadline};
+
+  factory Goal.fromMap(String id, Map<String, dynamic> m) => Goal(
+        id: id,
+        title: _s(m['title']) ?? '',
+        emoji: _s(m['emoji']) ?? '🎯',
+        target: _d(m['target']),
+        saved: _d(m['saved']),
+        deadline: _i(m['deadline']),
+      );
+}
+
+// ───────────────────────── Odatlar ─────────────────────────
+
+String dayKey(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+class Habit implements Entity {
+  @override
+  final String id;
+  String title;
+  String emoji;
+  List<String> doneDays;
+
+  Habit({String? id, required this.title, this.emoji = '🔥', List<String>? doneDays})
+      : id = id ?? newId(),
+        doneDays = doneDays ?? [];
+
+  @override
+  String get kind => 'habit';
+
+  bool isDone(DateTime d) => doneDays.contains(dayKey(d));
+
+  /// Ketma-ket kunlar: bugun yoki kecha bajarilgan bo'lsa davom etadi.
+  int get streak {
+    final days = doneDays.toSet();
+    var d = DateTime.now();
+    if (!days.contains(dayKey(d))) d = d.subtract(const Duration(days: 1));
+    var n = 0;
+    while (days.contains(dayKey(d))) {
+      n++;
+      d = d.subtract(const Duration(days: 1));
+    }
+    return n;
+  }
+
+  @override
+  Map<String, dynamic> toMap() => {'title': title, 'emoji': emoji, 'doneDays': doneDays};
+
+  factory Habit.fromMap(String id, Map<String, dynamic> m) => Habit(
+        id: id,
+        title: _s(m['title']) ?? '',
+        emoji: _s(m['emoji']) ?? '🔥',
+        doneDays: ((m['doneDays'] as List?) ?? const []).map((e) => e.toString()).toList(),
+      );
+}
+
+// ───────────────────────── Vazifalar ─────────────────────────
+
+class TaskItem implements Entity {
+  @override
+  final String id;
+  String title;
+  bool done;
+  int? dueAt;
+  bool remind;
+  double? amount;
+  int createdAt;
+
+  TaskItem({String? id, required this.title, this.done = false, this.dueAt, this.remind = true, this.amount, int? createdAt})
+      : id = id ?? newId(),
+        createdAt = createdAt ?? DateTime.now().millisecondsSinceEpoch;
+
+  @override
+  String get kind => 'task';
+  DateTime? get due => dueAt == null ? null : DateTime.fromMillisecondsSinceEpoch(dueAt!);
+  bool get overdue => !done && dueAt != null && dueAt! < DateTime.now().millisecondsSinceEpoch;
+
+  @override
+  Map<String, dynamic> toMap() =>
+      {'title': title, 'done': done, 'dueAt': dueAt, 'remind': remind, 'amount': amount, 'createdAt': createdAt};
+
+  factory TaskItem.fromMap(String id, Map<String, dynamic> m) => TaskItem(
+        id: id,
+        title: _s(m['title']) ?? '',
+        done: m['done'] == true,
+        dueAt: _i(m['dueAt']),
+        remind: m['remind'] != false,
+        amount: (m['amount'] as num?)?.toDouble(),
+        createdAt: _i(m['createdAt']),
+      );
+}
+
+// ───────────────────────── Ombor ─────────────────────────
+
+class Product implements Entity {
+  @override
+  final String id;
+  String name;
+  String unit;
+  double qty;
+  double buyPrice;
+  double sellPrice;
+  double minQty;
+
+  Product({
+    String? id,
+    required this.name,
+    this.unit = 'dona',
+    this.qty = 0,
+    this.buyPrice = 0,
+    this.sellPrice = 0,
+    this.minQty = 0,
+  }) : id = id ?? newId();
+
+  @override
+  String get kind => 'product';
+  bool get low => minQty > 0 && qty <= minQty;
+
+  @override
+  Map<String, dynamic> toMap() => {
+        'name': name,
+        'unit': unit,
+        'qty': qty,
+        'buyPrice': buyPrice,
+        'sellPrice': sellPrice,
+        'minQty': minQty,
+      };
+
+  factory Product.fromMap(String id, Map<String, dynamic> m) => Product(
+        id: id,
+        name: _s(m['name']) ?? '',
+        unit: _s(m['unit']) ?? 'dona',
+        qty: _d(m['qty']),
+        buyPrice: _d(m['buyPrice']),
+        sellPrice: _d(m['sellPrice']),
+        minQty: _d(m['minQty']),
+      );
+}
+
+/// in — kirim, sale — naqd sotuv, credit — nasiya sotuv
+enum StockKind { inbound, sale, credit }
+
+class StockMove implements Entity {
+  @override
+  final String id;
+  String productId;
+  StockKind type;
+  double qty;
+  double price; // birlik narxi
+  String customer;
+  int date;
+
+  StockMove({
+    String? id,
+    required this.productId,
+    required this.type,
+    required this.qty,
+    required this.price,
+    this.customer = '',
+    int? date,
+  })  : id = id ?? newId(),
+        date = date ?? DateTime.now().millisecondsSinceEpoch;
+
+  @override
+  String get kind => 'stock';
+  double get total => qty * price;
+
+  @override
+  Map<String, dynamic> toMap() =>
+      {'productId': productId, 'type': type.name, 'qty': qty, 'price': price, 'customer': customer, 'date': date};
+
+  factory StockMove.fromMap(String id, Map<String, dynamic> m) => StockMove(
+        id: id,
+        productId: _s(m['productId']) ?? '',
+        type: StockKind.values.firstWhere((k) => k.name == m['type'], orElse: () => StockKind.inbound),
+        qty: _d(m['qty']),
+        price: _d(m['price']),
+        customer: _s(m['customer']) ?? '',
+        date: _i(m['date']),
+      );
+}
+
+// ───────────────────────── Taqvim ─────────────────────────
+
+enum EventKind { event, meeting, birthday }
+
+class CalEvent implements Entity {
+  @override
+  final String id;
+  String title;
+  int date;
+  EventKind type;
+  bool yearly;
+  bool remind;
+
+  CalEvent({String? id, required this.title, required this.date, this.type = EventKind.event, this.yearly = false, this.remind = true})
+      : id = id ?? newId();
+
+  @override
+  String get kind => 'event';
+  DateTime get dateTime => DateTime.fromMillisecondsSinceEpoch(date);
+
+  bool occursOn(DateTime d) {
+    final e = dateTime;
+    if (yearly) return e.month == d.month && e.day == d.day;
+    return e.year == d.year && e.month == d.month && e.day == d.day;
+  }
+
+  @override
+  Map<String, dynamic> toMap() => {'title': title, 'date': date, 'type': type.name, 'yearly': yearly, 'remind': remind};
+
+  factory CalEvent.fromMap(String id, Map<String, dynamic> m) => CalEvent(
+        id: id,
+        title: _s(m['title']) ?? '',
+        date: _i(m['date']) ?? 0,
+        type: EventKind.values.firstWhere((k) => k.name == m['type'], orElse: () => EventKind.event),
+        yearly: m['yearly'] == true,
+        remind: m['remind'] != false,
+      );
+}
