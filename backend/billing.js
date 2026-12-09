@@ -8,6 +8,16 @@ const PLANS = {
   premium_yearly: { days: 365, env: 'HAMYON_PREMIUM_YEARLY_UZS', label: 'Premium · 1 yil' },
 };
 function userId(token) { return crypto.createHash('sha256').update(token).digest('hex'); }
+function appAccountToken(token) {
+  const hex = userId(token).slice(0, 32).split('');
+  hex[12] = '4';
+  hex[16] = ((parseInt(hex[16], 16) & 3) | 8).toString(16);
+  const raw = hex.join('');
+  return raw.slice(0, 8) + '-' + raw.slice(8, 12) + '-' + raw.slice(12, 16) + '-' + raw.slice(16, 20) + '-' + raw.slice(20);
+}
+function storeAccountIdentifiers(token) {
+  return { googlePlayAccountId: userId(token), appStoreAccountToken: appAccountToken(token) };
+}
 function stateFile() { return path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'billing-state.json'); }
 function readState() {
   try { return { orders: {}, payme: {}, subscriptions: {}, telegram: {}, linkCodes: {}, storeTransactions: {}, ...JSON.parse(fs.readFileSync(stateFile(), 'utf8')) }; }
@@ -237,7 +247,7 @@ async function verifyStorePurchase(token, body) {
   if (transaction.productId !== productId || transaction.revocationDate || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
     throw Object.assign(new Error('apple_purchase_not_active'), { status: 402 });
   }
-  if (transaction.appAccountToken && transaction.appAccountToken !== accountId) throw Object.assign(new Error('apple_account_mismatch'), { status: 403 });
+  if (transaction.appAccountToken && transaction.appAccountToken !== appAccountToken(token)) throw Object.assign(new Error('apple_account_mismatch'), { status: 403 });
   const txId = String(transaction.transactionId || transaction.originalTransactionId || '');
   if (!txId) throw Object.assign(new Error('apple_transaction_id_missing'), { status: 400 });
   return saveStoreEntitlement(state, accountId, provider, productId, txId, expiresAt, null);
@@ -261,4 +271,4 @@ async function sendTelegramMessage(userHash, text) {
   });
   return response.ok;
 }
-module.exports = { catalog, createOrder, clickSignature, clickPrepare, clickComplete, paymeAuthorized, paymeRpc, createTelegramLink, linkTelegramStart, sendTelegramMessage, getOrder, getSubscription, verifyStorePurchase, userId };
+module.exports = { catalog, createOrder, clickSignature, clickPrepare, clickComplete, paymeAuthorized, paymeRpc, createTelegramLink, linkTelegramStart, sendTelegramMessage, getOrder, getSubscription, verifyStorePurchase, storeAccountIdentifiers, userId };
