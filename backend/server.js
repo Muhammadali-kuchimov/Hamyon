@@ -133,7 +133,7 @@ const server = http.createServer(async (req, res) => {
     const body = await readBody(req);
     if (url.pathname === "/billing/click") {
       const result = String(body.action) === "0" ? billing.clickPrepare(body) : billing.clickComplete(body);
-      if (result.error === 0 && String(body.action) === "1") {
+      if (result.error === 0 && result.error_note === "Success" && String(body.action) === "1") {
         const order = billing.getOrder(body.merchant_trans_id);
         if (order) await billing.sendTelegramMessage(order.userId, "Hamyon Premium obunangiz muvaffaqiyatli faollashtirildi.");
       }
