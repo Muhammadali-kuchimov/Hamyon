@@ -203,6 +203,10 @@ function saveStoreEntitlement(state, accountId, provider, productId, transaction
   const key = provider + ':' + transactionId;
   const existing = state.storeTransactions[key];
   if (existing && existing.userId !== accountId) throw Object.assign(new Error('purchase_already_linked'), { status: 409 });
+  if (purchaseTokenHash) {
+    const tokenOwner = Object.values(state.storeTransactions).find((item) => item.purchaseTokenHash === purchaseTokenHash && item.userId !== accountId);
+    if (tokenOwner) throw Object.assign(new Error('purchase_token_already_linked'), { status: 409 });
+  }
   state.storeTransactions[key] = { userId: accountId, productId, expiresAt, purchaseTokenHash, verifiedAt: Date.now() };
   const current = state.subscriptions[accountId];
   const effectiveExpiry = Math.max(Number(current?.expiresAt || 0), expiresAt);
