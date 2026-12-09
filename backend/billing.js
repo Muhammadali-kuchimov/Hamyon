@@ -10,8 +10,8 @@ const PLANS = {
 function userId(token) { return crypto.createHash('sha256').update(token).digest('hex'); }
 function stateFile() { return path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'billing-state.json'); }
 function readState() {
-  try { return { orders: {}, payme: {}, subscriptions: {}, telegram: {}, linkCodes: {}, ...JSON.parse(fs.readFileSync(stateFile(), 'utf8')) }; }
-  catch { return { orders: {}, payme: {}, subscriptions: {}, telegram: {}, linkCodes: {} }; }
+  try { return { orders: {}, payme: {}, subscriptions: {}, telegram: {}, linkCodes: {}, storeTransactions: {}, ...JSON.parse(fs.readFileSync(stateFile(), 'utf8')) }; }
+  catch { return { orders: {}, payme: {}, subscriptions: {}, telegram: {}, linkCodes: {}, storeTransactions: {} }; }
 }
 function writeState(state) {
   const file = stateFile(); fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -181,6 +181,68 @@ function linkTelegramStart(text, chatId) {
   delete state.linkCodes[match[1].toLowerCase()]; writeState(state);
   return { linked: true, userId: entry.userId };
 }
+
+function storeProductPlan(productId, provider) {
+  const monthly = process.env[provider === 'google_play' ? 'GOOGLE_PLAY_MONTHLY_PRODUCT_ID' : 'APPLE_MONTHLY_PRODUCT_ID'] || 'premium_monthly';
+  const yearly = process.env[provider === 'google_play' ? 'GOOGLE_PLAY_YEARLY_PRODUCT_ID' : 'APPLE_YEARLY_PRODUCT_ID'] || 'premium_yearly';
+  if (productId === monthly) return { plan: 'premium_monthly', days: 30 };
+  if (productId === yearly) return { plan: 'premium_yearly', days: 365 };
+  return null;
+}
+function saveStoreEntitlement(state, accountId, provider, productId, transactionId, expiresAt, purchaseTokenHash) {
+  const key = provider + ':' + transactionId;
+  const existing = state.storeTransactions[key];
+  if (existing && existing.userId !== accountId) throw Object.assign(new Error('purchase_already_linked'), { status: 409 });
+  state.storeTransactions[key] = { userId: accountId, productId, expiresAt, purchaseTokenHash, verifiedAt: Date.now() };
+  const current = state.subscriptions[accountId];
+  const effectiveExpiry = Math.max(Number(current?.expiresAt || 0), expiresAt);
+  state.subscriptions[accountId] = { plan: 'premium', source: provider, expiresAt: effectiveExpiry, lastOrderId: transactionId, updatedAt: Date.now() };
+  writeState(state);
+  return { plan: 'premium', active: effectiveExpiry > Date.now(), source: provider, expiresAt: effectiveExpiry };
+}
+async function verifyStorePurchase(token, body) {
+  const provider = String(body.provider || ''), productId = String(body.productId || '');
+  if (!['google_play', 'apple_app_store'].includes(provider)) throw Object.assign(new Error('store_provider_not_supported'), { status: 400 });
+  const plan = storeProductPlan(productId, provider);
+  if (!plan) throw Object.assign(new Error('store_product_not_allowed'), { status: 400 });
+  const accountId = userId(token), state = readState();
+  if (provider === 'google_play') {
+    if (!process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON || !body.purchaseToken) throw Object.assign(new Error('google_play_not_configured'), { status: 503 });
+    const { google } = require('googleapis');
+    const credentials = JSON.parse(process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON);
+    const auth = new google.auth.GoogleAuth({ credentials, scopes: ['https://www.googleapis.com/auth/androidpublisher'] });
+    const publisher = google.androidpublisher({ version: 'v3', auth });
+    const packageName = process.env.GOOGLE_PLAY_PACKAGE_NAME || 'uz.hamyon';
+    const response = await publisher.purchases.subscriptionsv2.get({ packageName, token: String(body.purchaseToken) });
+    const purchase = response.data;
+    const item = (purchase.lineItems || []).find((line) => line.productId === productId);
+    const expiresAt = item?.expiryTime ? Date.parse(item.expiryTime) : 0;
+    const validState = ['SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD', 'SUBSCRIPTION_STATE_CANCELED'].includes(purchase.subscriptionState);
+    if (!item || !validState || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) throw Object.assign(new Error('google_purchase_not_active'), { status: 402 });
+    const externalId = purchase.externalAccountIdentifiers?.obfuscatedExternalAccountId;
+    if (externalId && externalId !== accountId) throw Object.assign(new Error('google_account_mismatch'), { status: 403 });
+    const tokenHash = crypto.createHash('sha256').update(String(body.purchaseToken)).digest('hex');
+    return saveStoreEntitlement(state, accountId, provider, productId, String(purchase.latestOrderId || tokenHash), expiresAt, tokenHash);
+  }
+  if (!process.env.APPLE_ROOT_CERTIFICATES_BASE64 || !body.signedTransactionInfo || !process.env.APPLE_BUNDLE_ID) {
+    throw Object.assign(new Error('apple_store_not_configured'), { status: 503 });
+  }
+  const { SignedDataVerifier, Environment } = require('@apple/app-store-server-library');
+  const roots = JSON.parse(process.env.APPLE_ROOT_CERTIFICATES_BASE64).map((value) => Buffer.from(value, 'base64'));
+  const env = process.env.APPLE_STORE_ENV === 'sandbox' ? Environment.SANDBOX : Environment.PRODUCTION;
+  const appAppleId = process.env.APPLE_APP_ID ? Number(process.env.APPLE_APP_ID) : undefined;
+  const verifier = new SignedDataVerifier(roots, true, env, process.env.APPLE_BUNDLE_ID, appAppleId);
+  const transaction = await verifier.verifyAndDecodeTransaction(String(body.signedTransactionInfo));
+  const expiresAt = Number(transaction.expiresDate || 0);
+  if (transaction.productId !== productId || transaction.revocationDate || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+    throw Object.assign(new Error('apple_purchase_not_active'), { status: 402 });
+  }
+  if (transaction.appAccountToken && transaction.appAccountToken !== accountId) throw Object.assign(new Error('apple_account_mismatch'), { status: 403 });
+  const txId = String(transaction.transactionId || transaction.originalTransactionId || '');
+  if (!txId) throw Object.assign(new Error('apple_transaction_id_missing'), { status: 400 });
+  return saveStoreEntitlement(state, accountId, provider, productId, txId, expiresAt, null);
+}
+
 function getOrder(orderId) {
   const state = readState();
   return state.orders[String(orderId)] || Object.values(state.orders).find(o => o.providerTransactionId === String(orderId)) || null;
@@ -199,4 +261,4 @@ async function sendTelegramMessage(userHash, text) {
   });
   return response.ok;
 }
-module.exports = { catalog, createOrder, clickSignature, clickPrepare, clickComplete, paymeAuthorized, paymeRpc, createTelegramLink, linkTelegramStart, sendTelegramMessage, getOrder, getSubscription, userId };
+module.exports = { catalog, createOrder, clickSignature, clickPrepare, clickComplete, paymeAuthorized, paymeRpc, createTelegramLink, linkTelegramStart, sendTelegramMessage, getOrder, getSubscription, verifyStorePurchase, userId };
