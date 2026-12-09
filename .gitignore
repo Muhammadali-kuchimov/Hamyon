@@ -6,3 +6,10 @@ build/
 .idea/
 backend/data/
 backend/node_modules/
+
+# Release imzolash kalitlari — hech qachon commit qilinmasin
+android/key.properties
+*.jks
+*.keystore
+*.p8
+backend/.env

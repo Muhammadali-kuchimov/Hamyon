@@ -18,6 +18,7 @@ dependencies:
   uuid: ^4.5.1
   intl: any
   http: ^1.2.2
+  in_app_purchase: ^3.2.0
   shared_preferences: ^2.3.3
   fl_chart: ^0.70.2
   speech_to_text: ^7.0.0

@@ -112,6 +112,16 @@ class Store extends ChangeNotifier {
 
   int get subscriptionDaysRemaining => subscription.daysRemaining;
 
+  /// Store (Play/App Store) orqali tasdiqlangan premium muddatini saqlash.
+  Future<void> activatePremium(DateTime expiresAt) async {
+    final premium = Subscription(
+      plan: SubscriptionPlan.premium,
+      expiresAt: expiresAt,
+    );
+    await _prefs.setString('subscription', jsonEncode(premium.toMap()));
+    notifyListeners();
+  }
+
   Future<bool> startFreeTrial({int days = 7}) async {
     if (_prefs.getBool('trialUsed') ?? false) {
       return false;

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../core/format.dart';
 import '../core/theme.dart';
 import '../services/notifications.dart';
+import 'paywall.dart';
 import '../state/store.dart';
 import '../widgets/common.dart';
 
@@ -34,6 +35,15 @@ class SettingsScreen extends StatelessWidget {
               title: Text(store.name.isEmpty ? 'Ismingiz' : store.name, style: const TextStyle(fontWeight: FontWeight.w700)),
               trailing: const Icon(Icons.edit_outlined),
               onTap: () => _editText(context, 'Ism', store.name, (v) => store.name = v),
+            ),
+          ]),
+          group([
+            ListTile(
+              leading: const Icon(Icons.workspace_premium_outlined),
+              title: const Text('Hamyon Premium'),
+              subtitle: Text(store.isPremium ? 'Faol' : "Obuna yo'q", style: muted),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallScreen())),
             ),
           ]),
           const SectionTitle("Ko'rinish"),
