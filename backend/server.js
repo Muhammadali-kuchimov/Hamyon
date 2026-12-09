@@ -179,6 +179,7 @@ const server = http.createServer(async (req, res) => {
       try { return send(res, 201, billing.createOrder(token, body.planId, body.provider)); }
       catch (e) { return send(res, e.status || 500, { error: e.message }); }
     }
+    if (url.pathname === "/billing/store/account") return send(res, 200, billing.storeAccountIdentifiers(token));
     if (url.pathname === "/billing/store/verify") {
       try {
         const result = await billing.verifyStorePurchase(token, body);
