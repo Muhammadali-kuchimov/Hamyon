@@ -72,7 +72,7 @@ class AppCard extends StatelessWidget {
           border: gradient == null ? Border.all(color: cs.outline.withValues(alpha: 0.72)) : null,
           boxShadow: gradient == null
               ? [BoxShadow(color: Colors.black.withValues(alpha: Theme.of(context).brightness == Brightness.dark ? 0.10 : 0.035), blurRadius: 18, offset: const Offset(0, 6))]
-              : [BoxShadow(color: gradient.colors.last.withValues(alpha: 0.20), blurRadius: 22, offset: const Offset(0, 8))],
+              : [BoxShadow(color: cs.primary.withValues(alpha: 0.20), blurRadius: 22, offset: const Offset(0, 8))],
         ),
         child: InkWell(
           borderRadius: r,
