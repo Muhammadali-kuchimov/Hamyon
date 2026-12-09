@@ -74,3 +74,21 @@ test('Telegram account link code is one-time', () => {
   const second = billing.linkTelegramStart('/start ' + link.code, 777001);
   assert.equal(second.linked, false);
 });
+
+test('native store account identifiers are opaque and App Store token is a UUID', () => {
+  const ids = billing.storeAccountIdentifiers(token);
+  assert.match(ids.googlePlayAccountId, /^[a-f0-9]{64}$/);
+  assert.match(ids.appStoreAccountToken, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.equal(JSON.stringify(ids).includes(token), false);
+});
+
+test('store verification fails closed until provider credentials are configured', async () => {
+  await assert.rejects(
+    billing.verifyStorePurchase(token, { provider: 'google_play', productId: 'uz.hamyon.premium.monthly', purchaseToken: 'test' }),
+    (error) => error.status === 503 && error.message === 'google_play_not_configured',
+  );
+  await assert.rejects(
+    billing.verifyStorePurchase(token, { provider: 'apple_app_store', productId: 'uz.hamyon.premium.monthly', signedTransactionInfo: 'test' }),
+    (error) => error.status === 503 && error.message === 'apple_store_not_configured',
+  );
+});
