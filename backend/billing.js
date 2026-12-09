@@ -86,9 +86,14 @@ function clickPrepare(body) {
 }
 function rebuildSubscription(state, accountId) {
   const paid = Object.values(state.orders).filter(o => o.userId === accountId && o.status === 'paid').sort((a, b) => a.paidAt - b.paidAt);
-  if (!paid.length) { delete state.subscriptions[accountId]; return; }
-  let expiresAt = 0, source = paid[paid.length - 1].provider, lastOrderId = paid[paid.length - 1].id;
-  for (const order of paid) { expiresAt = Math.max(expiresAt, order.paidAt) + order.days * 86400000; }
+  let orderExpiry = 0;
+  for (const order of paid) orderExpiry = Math.max(orderExpiry, order.paidAt) + order.days * 86400000;
+  const storeEntitlements = Object.values(state.storeTransactions).filter(item => item.userId === accountId && !item.revoked);
+  const storeBest = storeEntitlements.reduce((best, item) => item.expiresAt > (best?.expiresAt || 0) ? item : best, null);
+  const expiresAt = Math.max(orderExpiry, Number(storeBest?.expiresAt || 0));
+  if (expiresAt <= Date.now()) { delete state.subscriptions[accountId]; return; }
+  const source = storeBest && storeBest.expiresAt >= orderExpiry ? (storeBest.provider || 'app_store') : (paid[paid.length - 1]?.provider || 'payment');
+  const lastOrderId = storeBest && storeBest.expiresAt >= orderExpiry ? storeBest.transactionId : paid[paid.length - 1]?.id;
   state.subscriptions[accountId] = { plan: 'premium', source, expiresAt, lastOrderId, updatedAt: Date.now() };
 }
 function activateOrder(state, order, transactionId) {
@@ -199,7 +204,12 @@ function storeProductPlan(productId, provider) {
   if (productId === yearly) return { plan: 'premium_yearly', days: 365 };
   return null;
 }
-function saveStoreEntitlement(state, accountId, provider, productId, transactionId, expiresAt, purchaseTokenHash) {
+function getSubscriptionById(state, accountId) {
+  const value = state.subscriptions[accountId];
+  if (!value || value.expiresAt <= Date.now()) return { plan: 'free', active: false, expiresAt: null };
+  return { plan: value.plan, active: true, source: value.source, expiresAt: value.expiresAt };
+}
+function saveStoreEntitlement(state, accountId, provider, productId, transactionId, expiresAt, purchaseTokenHash, originalTransactionId = null) {
   const key = provider + ':' + transactionId;
   const existing = state.storeTransactions[key];
   if (existing && existing.userId !== accountId) throw Object.assign(new Error('purchase_already_linked'), { status: 409 });
@@ -207,12 +217,10 @@ function saveStoreEntitlement(state, accountId, provider, productId, transaction
     const tokenOwner = Object.values(state.storeTransactions).find((item) => item.purchaseTokenHash === purchaseTokenHash && item.userId !== accountId);
     if (tokenOwner) throw Object.assign(new Error('purchase_token_already_linked'), { status: 409 });
   }
-  state.storeTransactions[key] = { userId: accountId, productId, expiresAt, purchaseTokenHash, verifiedAt: Date.now() };
-  const current = state.subscriptions[accountId];
-  const effectiveExpiry = Math.max(Number(current?.expiresAt || 0), expiresAt);
-  state.subscriptions[accountId] = { plan: 'premium', source: provider, expiresAt: effectiveExpiry, lastOrderId: transactionId, updatedAt: Date.now() };
+  state.storeTransactions[key] = { userId: accountId, provider, productId, transactionId, originalTransactionId, expiresAt, purchaseTokenHash, verifiedAt: Date.now() };
+  rebuildSubscription(state, accountId);
   writeState(state);
-  return { plan: 'premium', active: effectiveExpiry > Date.now(), source: provider, expiresAt: effectiveExpiry };
+  return getSubscriptionById(state, accountId);
 }
 async function verifyStorePurchase(token, body) {
   const provider = String(body.provider || ''), productId = String(body.productId || '');
@@ -254,18 +262,14 @@ async function verifyStorePurchase(token, body) {
   if (transaction.appAccountToken && transaction.appAccountToken !== appAccountToken(token)) throw Object.assign(new Error('apple_account_mismatch'), { status: 403 });
   const txId = String(transaction.transactionId || transaction.originalTransactionId || '');
   if (!txId) throw Object.assign(new Error('apple_transaction_id_missing'), { status: 400 });
-  return saveStoreEntitlement(state, accountId, provider, productId, txId, expiresAt, null);
+  return saveStoreEntitlement(state, accountId, provider, productId, txId, expiresAt, null, String(transaction.originalTransactionId || ''));
 }
 
 function getOrder(orderId) {
   const state = readState();
   return state.orders[String(orderId)] || Object.values(state.orders).find(o => o.providerTransactionId === String(orderId)) || null;
 }
-function getSubscription(token) {
-  const value = readState().subscriptions[userId(token)];
-  if (!value || value.expiresAt <= Date.now()) return { plan: 'free', active: false, expiresAt: null };
-  return { plan: value.plan, active: true, source: value.source, expiresAt: value.expiresAt };
-}
+function getSubscription(token) { return getSubscriptionById(readState(), userId(token)); }
 async function sendTelegramMessage(userHash, text) {
   const token = process.env.TELEGRAM_BOT_TOKEN; if (!token) return false;
   const link = readState().telegram[userHash]; if (!link) return false;
