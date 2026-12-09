@@ -132,14 +132,33 @@ class Store extends ChangeNotifier {
     return true;
   }
 
-  // Obuna muddati tugagan bo'lsa, holatni yangilash.
+  // Serverdagi tasdiqlangan obunani lokal Premium huquqiga sinxronlaydi.
   Future<void> refreshSubscription() async {
-    final current = subscription;
+    if (serverUrl.isNotEmpty) {
+      try {
+        final response = await http.get(
+          Uri.parse('$serverUrl/billing/me'),
+          headers: {'authorization': 'Bearer $syncKey'},
+        ).timeout(const Duration(seconds: 12));
+        if (response.statusCode == 200) {
+          final data = jsonDecode(response.body) as Map<String, dynamic>;
+          if (data['active'] == true && data['expiresAt'] is num) {
+            final expiry = DateTime.fromMillisecondsSinceEpoch((data['expiresAt'] as num).toInt());
+            final verified = Subscription(plan: SubscriptionPlan.premium, expiresAt: expiry);
+            await _prefs.setString('subscription', jsonEncode(verified.toMap()));
+            notifyListeners();
+            return;
+          }
+        }
+      } catch (_) {
+        // Internet bo'lmasa, avvalgi lokal obuna holati saqlanadi.
+      }
+    }
 
+    final current = subscription;
     if (!current.isPremium && _prefs.getString('subscription') != null) {
       await _prefs.remove('subscription');
     }
-
     notifyListeners();
   }
 
@@ -163,6 +182,7 @@ class Store extends ChangeNotifier {
     ready = true;
     notifyListeners();
     _scheduleSync(immediate: true);
+    unawaited(refreshSubscription());
   }
 
   // ───────────── Yozish ─────────────
