@@ -22,13 +22,13 @@ class Gap {
 
 ThemeData buildTheme(Brightness b) {
   final dark = b == Brightness.dark;
-  final bg = dark ? const Color(0xFF0B0F14) : const Color(0xFFF3F5F7);
-  final surface = dark ? const Color(0xFF131A22) : Colors.white;
-  final surfaceHigh = dark ? const Color(0xFF1B242E) : const Color(0xFFEDF0F3);
-  final outline = dark ? const Color(0xFF26313D) : const Color(0xFFDDE2E8);
-  final text = dark ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A);
-  final muted = dark ? const Color(0xFF8B98A7) : const Color(0xFF64748B);
-  final primary = dark ? AppColors.accent : const Color(0xFF4D7C0F);
+  final bg = dark ? const Color(0xFF090D12) : const Color(0xFFF5F7F4);
+  final surface = dark ? const Color(0xFF111922) : Colors.white;
+  final surfaceHigh = dark ? const Color(0xFF1A2530) : const Color(0xFFEEF2EC);
+  final outline = dark ? const Color(0xFF253341) : const Color(0xFFE3E9DF);
+  final text = dark ? const Color(0xFFF3F7F4) : const Color(0xFF172117);
+  final muted = dark ? const Color(0xFF9AA9B5) : const Color(0xFF718071);
+  final primary = dark ? AppColors.accent : const Color(0xFF557C1F);
 
   final scheme = ColorScheme(
     brightness: b,
@@ -49,15 +49,15 @@ ThemeData buildTheme(Brightness b) {
   );
 
   final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: b);
-  final radius = BorderRadius.circular(18);
+  final radius = BorderRadius.circular(22);
 
   return base.copyWith(
     scaffoldBackgroundColor: bg,
     textTheme: base.textTheme.apply(bodyColor: text, displayColor: text).copyWith(
-          headlineLarge: base.textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.8, color: text),
-          headlineMedium: base.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.6, color: text),
-          titleLarge: base.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: text),
-          titleMedium: base.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, color: text),
+          headlineLarge: base.textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1.1, height: 1.08, color: text),
+          headlineMedium: base.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.8, height: 1.1, color: text),
+          titleLarge: base.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w750, letterSpacing: -0.3, color: text),
+          titleMedium: base.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.15, color: text),
         ),
     appBarTheme: AppBarTheme(
       backgroundColor: bg,
@@ -69,7 +69,8 @@ ThemeData buildTheme(Brightness b) {
     ),
     cardTheme: CardThemeData(
       color: surface,
-      elevation: 0,
+      elevation: dark ? 0 : 1,
+      shadowColor: Colors.black.withValues(alpha: 0.035),
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(borderRadius: radius, side: BorderSide(color: outline)),
     ),
@@ -80,13 +81,14 @@ ThemeData buildTheme(Brightness b) {
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: primary, width: 1.5)),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       hintStyle: TextStyle(color: muted),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(54),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
         textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
       ),
     ),
