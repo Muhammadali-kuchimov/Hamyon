@@ -161,12 +161,12 @@ function paymeRpc(body) {
   if (body.method === 'CancelTransaction') {
     const tx = state.payme[String(p.id || '')];
     if (!tx) return notFound();
-    if (tx.state < 0) return paymeResult(id, { transaction: tx.id, cancel_time: tx.cancelTime, state: tx.state });
+    if (tx.state < 0) return paymeResult(id, { transaction: tx.id, cancel_time: tx.cancelTime, state: tx.state, reason: p.reason ?? null });
     tx.state = tx.state === 2 ? -2 : -1; tx.cancelTime = Date.now();
     const target = state.orders[tx.orderId];
     if (target) { target.status = tx.state === -2 ? 'refunded' : 'cancelled'; if (tx.state === -2) rebuildSubscription(state, target.userId); }
     writeState(state);
-    return paymeResult(id, { transaction: tx.id, cancel_time: tx.cancelTime, state: tx.state });
+    return paymeResult(id, { transaction: tx.id, cancel_time: tx.cancelTime, state: tx.state, reason: p.reason ?? null });
   }
   if (body.method === 'CheckTransaction') {
     const tx = state.payme[String(p.id || '')]; if (!tx) return notFound();
@@ -177,7 +177,7 @@ function paymeRpc(body) {
     const transactions = Object.values(state.payme).filter(t => t.createTime >= from && t.createTime <= to).map(t => ({
       id: t.id, time: t.createTime, amount: (state.orders[t.orderId]?.amount || 0) * 100,
       account: { order_id: t.orderId }, create_time: t.createTime, perform_time: t.performTime,
-      cancel_time: t.cancelTime, transaction: t.id, state: t.state }));
+      cancel_time: t.cancelTime, transaction: t.id, state: t.state, reason: null }));
     return paymeResult(id, { transactions });
   }
   return paymeError(id, -32601, 'Method not found');
