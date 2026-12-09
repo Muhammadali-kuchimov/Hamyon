@@ -56,7 +56,7 @@ ThemeData buildTheme(Brightness b) {
     textTheme: base.textTheme.apply(bodyColor: text, displayColor: text).copyWith(
           headlineLarge: base.textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1.1, height: 1.08, color: text),
           headlineMedium: base.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.8, height: 1.1, color: text),
-          titleLarge: base.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w750, letterSpacing: -0.3, color: text),
+          titleLarge: base.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.3, color: text),
           titleMedium: base.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.15, color: text),
         ),
     appBarTheme: AppBarTheme(
