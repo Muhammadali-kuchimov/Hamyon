@@ -172,6 +172,26 @@ const server = http.createServer(async (req, res) => {
       }
       return send(res, 200, { ok: true });
     }
+    if (url.pathname === "/billing/apple/notifications") {
+      try {
+        const result = await billing.processAppleNotification(body);
+        if (result.userId) {
+          const message = result.active ? "Apple obunangiz yangilandi." : "Apple obunangizning holati o'zgardi. Hamyon Premium holatini tekshiring.";
+          await billing.sendTelegramMessage(result.userId, message);
+        }
+        return send(res, 200, { received: true });
+      } catch (e) { return send(res, e.status || 500, { error: e.message }); }
+    }
+    if (url.pathname === "/billing/google/rtdn") {
+      try {
+        const result = await billing.processGooglePlayNotification(body, req.headers.authorization);
+        if (result.userId) {
+          const message = result.active ? "Google Play obunangiz yangilandi." : "Google Play obunangizning holati o'zgardi. Hamyon Premium holatini tekshiring.";
+          await billing.sendTelegramMessage(result.userId, message);
+        }
+        return send(res, 200, { received: true });
+      } catch (e) { return send(res, e.status || 500, { error: e.message }); }
+    }
 
     const token = tokenOf(req);
     if (!token) return send(res, 401, { error: "unauthorized" });
