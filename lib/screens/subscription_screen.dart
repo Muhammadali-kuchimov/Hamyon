@@ -71,6 +71,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with WidgetsBin
         ).timeout(const Duration(seconds: 12));
         if (response.statusCode == 200) {
           _subscription = jsonDecode(response.body) as Map<String, dynamic>;
+          await store.refreshSubscription();
         }
         final catalog = await http.get(Uri.parse('${_base(store)}/billing/catalog'))
             .timeout(const Duration(seconds: 12));
