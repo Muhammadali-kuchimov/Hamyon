@@ -74,7 +74,7 @@ Serverga Apple PKI sahifasidan olingan Apple Root CA sertifikatlarining DER form
 - APPLE_MONTHLY_PRODUCT_ID
 - APPLE_YEARLY_PRODUCT_ID
 
-Server App Store imzolagan JWS transactionni Apple’ning rasmiy Node.js server kutubxonasi bilan tekshiradi. Bundle ID, product ID, expiry, revocation va hisobga bog‘lash tekshiriladi.
+Server App Store imzolagan JWS transactionni Apple’ning rasmiy Node.js server kutubxonasi bilan tekshiradi. Bundle ID, product ID, expiry, revocation va hisobga bog‘lash tekshiriladi. App Store Connect’da App Store Server Notifications V2 URL sifatida https://YOUR_DOMAIN/billing/apple/notifications manzilini Sandbox va Production uchun sozlang. Yangilanish, bekor qilish va refund eventlari serverdagi Premium holatini yangilaydi.
 
 ## 7. Telegram bot
 
@@ -100,7 +100,7 @@ Ilovada Sozlamalar → Hamyon Premium → Telegram botni ulash tugmasi bir marta
 | POST | /billing/click | Click Prepare/Complete callback |
 | POST | /billing/payme | Payme Merchant API |
 | GET | /billing/store/account | Store account binding identifikatorlari |
-| POST | /billing/store/verify | Google/Apple xaridini serverda tekshirish |
+| POST | /billing/store/verify | Google/Apple xaridini serverda tekshirish |\n| POST | /billing/apple/notifications | Apple Server Notifications V2 |\n| POST | /billing/google/rtdn | Google Play RTDN Pub/Sub push |
 | POST | /telegram/link | Bir martalik Telegram ulash kodi |
 | POST | /telegram/webhook | Telegram webhook |
 
