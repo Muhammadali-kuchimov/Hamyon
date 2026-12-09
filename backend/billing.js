@@ -172,7 +172,15 @@ function linkTelegramStart(text, chatId) {
   delete state.linkCodes[match[1].toLowerCase()]; writeState(state);
   return { linked: true, userId: entry.userId };
 }
-function getOrder(orderId) { return readState().orders[String(orderId)] || null; }
+function getOrder(orderId) {
+  const state = readState();
+  return state.orders[String(orderId)] || Object.values(state.orders).find(o => o.providerTransactionId === String(orderId)) || null;
+}
+function getSubscription(token) {
+  const value = readState().subscriptions[userId(token)];
+  if (!value || value.expiresAt <= Date.now()) return { plan: 'free', active: false, expiresAt: null };
+  return { plan: value.plan, active: true, source: value.source, expiresAt: value.expiresAt };
+}
 async function sendTelegramMessage(userHash, text) {
   const token = process.env.TELEGRAM_BOT_TOKEN; if (!token) return false;
   const link = readState().telegram[userHash]; if (!link) return false;
@@ -182,4 +190,4 @@ async function sendTelegramMessage(userHash, text) {
   });
   return response.ok;
 }
-module.exports = { catalog, createOrder, clickSignature, clickPrepare, clickComplete, paymeAuthorized, paymeRpc, createTelegramLink, linkTelegramStart, sendTelegramMessage, getOrder, userId };
+module.exports = { catalog, createOrder, clickSignature, clickPrepare, clickComplete, paymeAuthorized, paymeRpc, createTelegramLink, linkTelegramStart, sendTelegramMessage, getOrder, getSubscription, userId };
