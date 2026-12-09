@@ -281,6 +281,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with WidgetsBin
                 if (_nativeStore) ...[
                   if (!_storeAvailable)
                     const Card(child: Padding(padding: EdgeInsets.all(14), child: Text('Google Play / App Store hozircha mavjud emas. Do‘kon ilovasida mahsulotlar sozlanganini tekshiring.'))),
+                  if (_storeAvailable && _products.isEmpty)
+                    const Card(child: Padding(padding: EdgeInsets.all(14), child: Text('Premium mahsulotlari do‘konda topilmadi. Play Console yoki App Store Connect’da uz.hamyon.premium.monthly va uz.hamyon.premium.yearly mahsulotlarini yarating.'))),
                   for (final product in _products)
                     Card(
                       child: ListTile(
@@ -293,6 +295,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with WidgetsBin
                       ),
                     ),
                   TextButton.icon(onPressed: _busy ? null : _restore, icon: const Icon(Icons.restore), label: const Text('Xaridlarni tiklash')),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                    child: Text(
+                      'Obuna tanlangan davr oxirida do‘kon qoidalariga muvofiq avtomatik yangilanishi mumkin. Bekor qilish va to‘lovlarni boshqarish Google Play yoki Apple Account obuna sozlamalarida amalga oshiriladi.',
+                      style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+                    ),
+                  ),
                 ] else if (kIsWeb) ...[
                   for (final plan in _plans)
                     Card(
