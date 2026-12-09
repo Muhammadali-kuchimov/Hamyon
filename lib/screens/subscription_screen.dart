@@ -21,7 +21,7 @@ class SubscriptionScreen extends StatefulWidget {
   State<SubscriptionScreen> createState() => _SubscriptionScreenState();
 }
 
-class _SubscriptionScreenState extends State<SubscriptionScreen> {
+class _SubscriptionScreenState extends State<SubscriptionScreen> with WidgetsBindingObserver {
   final _iap = InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _purchaseSubscription;
   List<ProductDetails> _products = [];
@@ -46,6 +46,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (_nativeStore) {
       _purchaseSubscription = _iap.purchaseStream.listen(
         _onPurchaseUpdates,
@@ -53,6 +54,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       );
     }
     unawaited(_load());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_load());
   }
 
   Future<void> _load() async {
@@ -190,7 +196,17 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
   Future<void> _restore() async {
     try {
-      await _iap.restorePurchases();
+      final store = context.read<Store>();
+      final response = await http.get(
+        Uri.parse('${_base(store)}/billing/store/account'),
+        headers: _headers(store),
+      ).timeout(const Duration(seconds: 12));
+      if (response.statusCode != 200) throw Exception('Hisob identifikatori olinmadi');
+      final account = jsonDecode(response.body) as Map<String, dynamic>;
+      final accountName = defaultTargetPlatform == TargetPlatform.iOS
+          ? account['appStoreAccountToken'] as String
+          : account['googlePlayAccountId'] as String;
+      await _iap.restorePurchases(applicationUserName: accountName);
       _show('Oldingi xaridlar tekshirilmoqda…');
     } catch (e) {
       _show('Xaridlarni tiklashda xatolik: $e');
@@ -221,6 +237,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _purchaseSubscription?.cancel();
     super.dispose();
   }
