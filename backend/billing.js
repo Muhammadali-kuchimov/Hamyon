@@ -31,6 +31,8 @@ function createOrder(token, planId, provider) {
   if (!plan) throw Object.assign(new Error('plan_not_found'), { status: 400 });
   const amount = Number(process.env[plan.env] || 0);
   if (!Number.isSafeInteger(amount) || amount <= 0) throw Object.assign(new Error('plan_price_not_configured'), { status: 503 });
+  if (provider === 'click' && (!process.env.CLICK_SERVICE_ID || !process.env.CLICK_MERCHANT_ID)) throw Object.assign(new Error('click_not_configured'), { status: 503 });
+  if (provider === 'payme' && !process.env.PAYME_MERCHANT_ID) throw Object.assign(new Error('payme_not_configured'), { status: 503 });
   const state = readState(), id = crypto.randomUUID();
   const order = { id, userId: userId(token), planId, provider, amount, currency: 'UZS', days: plan.days,
     status: 'pending', createdAt: Date.now(), prepareId: null, providerTransactionId: null };
@@ -72,11 +74,17 @@ function clickPrepare(body) {
   order.prepareId = prepareId; order.clickTransId = String(body.click_trans_id); writeState(state);
   return { click_trans_id: Number(body.click_trans_id), merchant_trans_id: order.id, merchant_prepare_id: prepareId, error: 0, error_note: 'Success' };
 }
+function rebuildSubscription(state, accountId) {
+  const paid = Object.values(state.orders).filter(o => o.userId === accountId && o.status === 'paid').sort((a, b) => a.paidAt - b.paidAt);
+  if (!paid.length) { delete state.subscriptions[accountId]; return; }
+  let expiresAt = 0, source = paid[paid.length - 1].provider, lastOrderId = paid[paid.length - 1].id;
+  for (const order of paid) { expiresAt = Math.max(expiresAt, order.paidAt) + order.days * 86400000; }
+  state.subscriptions[accountId] = { plan: 'premium', source, expiresAt, lastOrderId, updatedAt: Date.now() };
+}
 function activateOrder(state, order, transactionId) {
   if (order.status === 'paid') return;
   order.status = 'paid'; order.providerTransactionId = String(transactionId); order.paidAt = Date.now();
-  const old = state.subscriptions[order.userId], now = Date.now(), base = old && old.expiresAt > now ? old.expiresAt : now;
-  state.subscriptions[order.userId] = { plan: 'premium', source: order.provider, expiresAt: base + order.days * 86400000, lastOrderId: order.id, updatedAt: now };
+  rebuildSubscription(state, order.userId);
 }
 function clickComplete(body) {
   const service = process.env.CLICK_SERVICE_ID || '', secret = process.env.CLICK_SECRET_KEY || '';
@@ -139,7 +147,8 @@ function paymeRpc(body) {
     if (!tx) return notFound();
     if (tx.state < 0) return paymeResult(id, { transaction: tx.id, cancel_time: tx.cancelTime, state: tx.state });
     tx.state = tx.state === 2 ? -2 : -1; tx.cancelTime = Date.now();
-    const target = state.orders[tx.orderId]; if (target && target.status !== 'paid') target.status = 'cancelled';
+    const target = state.orders[tx.orderId];
+    if (target) { target.status = tx.state === -2 ? 'refunded' : 'cancelled'; if (tx.state === -2) rebuildSubscription(state, target.userId); }
     writeState(state);
     return paymeResult(id, { transaction: tx.id, cancel_time: tx.cancelTime, state: tx.state });
   }
