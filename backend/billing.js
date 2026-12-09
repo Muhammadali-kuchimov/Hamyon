@@ -172,6 +172,7 @@ function linkTelegramStart(text, chatId) {
   delete state.linkCodes[match[1].toLowerCase()]; writeState(state);
   return { linked: true, userId: entry.userId };
 }
+function getOrder(orderId) { return readState().orders[String(orderId)] || null; }
 async function sendTelegramMessage(userHash, text) {
   const token = process.env.TELEGRAM_BOT_TOKEN; if (!token) return false;
   const link = readState().telegram[userHash]; if (!link) return false;
@@ -181,4 +182,4 @@ async function sendTelegramMessage(userHash, text) {
   });
   return response.ok;
 }
-module.exports = { catalog, createOrder, clickSignature, clickPrepare, clickComplete, paymeAuthorized, paymeRpc, createTelegramLink, linkTelegramStart, sendTelegramMessage, userId };
+module.exports = { catalog, createOrder, clickSignature, clickPrepare, clickComplete, paymeAuthorized, paymeRpc, createTelegramLink, linkTelegramStart, sendTelegramMessage, getOrder, userId };
