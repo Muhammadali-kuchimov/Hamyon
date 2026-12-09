@@ -193,8 +193,8 @@ function linkTelegramStart(text, chatId) {
 }
 
 function storeProductPlan(productId, provider) {
-  const monthly = process.env[provider === 'google_play' ? 'GOOGLE_PLAY_MONTHLY_PRODUCT_ID' : 'APPLE_MONTHLY_PRODUCT_ID'] || 'premium_monthly';
-  const yearly = process.env[provider === 'google_play' ? 'GOOGLE_PLAY_YEARLY_PRODUCT_ID' : 'APPLE_YEARLY_PRODUCT_ID'] || 'premium_yearly';
+  const monthly = process.env[provider === 'google_play' ? 'GOOGLE_PLAY_MONTHLY_PRODUCT_ID' : 'APPLE_MONTHLY_PRODUCT_ID'] || 'uz.hamyon.premium.monthly';
+  const yearly = process.env[provider === 'google_play' ? 'GOOGLE_PLAY_YEARLY_PRODUCT_ID' : 'APPLE_YEARLY_PRODUCT_ID'] || 'uz.hamyon.premium.yearly';
   if (productId === monthly) return { plan: 'premium_monthly', days: 30 };
   if (productId === yearly) return { plan: 'premium_yearly', days: 365 };
   return null;
