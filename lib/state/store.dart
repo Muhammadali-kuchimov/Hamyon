@@ -146,9 +146,11 @@ class Store extends ChangeNotifier {
             final expiry = DateTime.fromMillisecondsSinceEpoch((data['expiresAt'] as num).toInt());
             final verified = Subscription(plan: SubscriptionPlan.premium, expiresAt: expiry);
             await _prefs.setString('subscription', jsonEncode(verified.toMap()));
-            notifyListeners();
-            return;
+          } else if (!subscription.isTrialActive) {
+            await _prefs.remove('subscription');
           }
+          notifyListeners();
+          return;
         }
       } catch (_) {
         // Internet bo'lmasa, avvalgi lokal obuna holati saqlanadi.
