@@ -92,3 +92,14 @@ test('store verification fails closed until provider credentials are configured'
     (error) => error.status === 503 && error.message === 'apple_store_not_configured',
   );
 });
+
+test('store lifecycle webhooks fail closed until signing and Pub/Sub credentials exist', async () => {
+  await assert.rejects(
+    billing.processAppleNotification({ signedPayload: 'untrusted' }),
+    (error) => error.status === 503 && error.message === 'apple_store_not_configured',
+  );
+  await assert.rejects(
+    billing.processGooglePlayNotification({}, ''),
+    (error) => error.status === 503 && error.message === 'google_play_notifications_not_configured',
+  );
+});
