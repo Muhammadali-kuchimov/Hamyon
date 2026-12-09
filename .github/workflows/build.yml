@@ -37,5 +37,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - run: npm install --no-package-lock --no-audit --no-fund
+        working-directory: backend
       - run: npm test
         working-directory: backend
