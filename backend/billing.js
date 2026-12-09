@@ -260,7 +260,7 @@ async function verifyStorePurchase(token, body) {
   if (transaction.productId !== productId || transaction.revocationDate || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
     throw Object.assign(new Error('apple_purchase_not_active'), { status: 402 });
   }
-  if (transaction.appAccountToken && transaction.appAccountToken !== appAccountToken(token)) throw Object.assign(new Error('apple_account_mismatch'), { status: 403 });
+  if (transaction.appAccountToken !== appAccountToken(token)) throw Object.assign(new Error('apple_account_mismatch'), { status: 403 });
   const txId = String(transaction.transactionId || transaction.originalTransactionId || '');
   if (!txId) throw Object.assign(new Error('apple_transaction_id_missing'), { status: 400 });
   return saveStoreEntitlement(readState(), accountId, provider, productId, txId, expiresAt, null, String(transaction.originalTransactionId || ''));
