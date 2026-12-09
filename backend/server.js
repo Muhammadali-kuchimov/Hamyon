@@ -1,4 +1,4 @@
-// Hamyon — sinxronlash va AI serveri (bog'liqliksiz, Node 18+).
+// Hamyon — sinxronlash, AI va billing serveri (Node 22+).
 //   PORT=8080 ANTHROPIC_API_KEY=... node server.js
 // Ma'lumotlar ./data/<token-hash>.json fayllarida saqlanadi (kichik va o'rta yuklama uchun yetarli;
 // katta miqyosda Postgres'ga ko'chirish oson — store() / load() ni almashtiring).
