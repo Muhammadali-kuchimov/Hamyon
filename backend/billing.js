@@ -8,13 +8,14 @@ const PLANS = {
   premium_yearly: { days: 365, env: 'HAMYON_PREMIUM_YEARLY_UZS', label: 'Premium · 1 yil' },
 };
 function userId(token) { return crypto.createHash('sha256').update(token).digest('hex'); }
-function appAccountToken(token) {
-  const hex = userId(token).slice(0, 32).split('');
+function appAccountTokenFromHash(hash) {
+  const hex = hash.slice(0, 32).split('');
   hex[12] = '4';
   hex[16] = ((parseInt(hex[16], 16) & 3) | 8).toString(16);
   const raw = hex.join('');
   return raw.slice(0, 8) + '-' + raw.slice(8, 12) + '-' + raw.slice(12, 16) + '-' + raw.slice(16, 20) + '-' + raw.slice(20);
 }
+function appAccountToken(token) { return appAccountTokenFromHash(userId(token)); }
 function storeAccountIdentifiers(token) {
   return { googlePlayAccountId: userId(token), appStoreAccountToken: appAccountToken(token) };
 }
@@ -265,6 +266,92 @@ async function verifyStorePurchase(token, body) {
   return saveStoreEntitlement(state, accountId, provider, productId, txId, expiresAt, null, String(transaction.originalTransactionId || ''));
 }
 
+
+async function processAppleNotification(body) {
+  if (!process.env.APPLE_ROOT_CERTIFICATES_BASE64 || !process.env.APPLE_BUNDLE_ID) {
+    throw Object.assign(new Error('apple_store_not_configured'), { status: 503 });
+  }
+  const { SignedDataVerifier, Environment } = require('@apple/app-store-server-library');
+  const roots = JSON.parse(process.env.APPLE_ROOT_CERTIFICATES_BASE64).map((value) => Buffer.from(value, 'base64'));
+  const env = process.env.APPLE_STORE_ENV === 'sandbox' ? Environment.SANDBOX : Environment.PRODUCTION;
+  const appAppleId = process.env.APPLE_APP_ID ? Number(process.env.APPLE_APP_ID) : undefined;
+  const verifier = new SignedDataVerifier(roots, true, env, process.env.APPLE_BUNDLE_ID, appAppleId);
+  if (!body.signedPayload) throw Object.assign(new Error('apple_signed_payload_missing'), { status: 400 });
+  const notification = await verifier.verifyAndDecodeNotification(String(body.signedPayload));
+  const signedInfo = notification.data?.signedTransactionInfo;
+  if (!signedInfo) return { received: true, ignored: true };
+  const transaction = await verifier.verifyAndDecodeTransaction(String(signedInfo));
+  const txId = String(transaction.transactionId || '');
+  const originalId = String(transaction.originalTransactionId || '');
+  const state = readState();
+  const match = Object.values(state.storeTransactions).find((item) =>
+    item.provider === 'apple_app_store' &&
+    ((txId && item.transactionId === txId) || (originalId && item.originalTransactionId === originalId)));
+  if (!match) return { received: true, ignored: true };
+  if (transaction.appAccountToken && transaction.appAccountToken !== appAccountTokenFromHash(match.userId)) {
+    throw Object.assign(new Error('apple_notification_account_mismatch'), { status: 403 });
+  }
+  const key = 'apple_app_store:' + (txId || originalId);
+  const revoked = Boolean(transaction.revocationDate) ||
+    ['REFUND', 'REVOKE'].includes(String(notification.notificationType || '').toUpperCase());
+  state.storeTransactions[key] = {
+    ...match, provider: 'apple_app_store', transactionId: txId || originalId,
+    originalTransactionId: originalId || match.originalTransactionId,
+    productId: String(transaction.productId || match.productId),
+    expiresAt: Number(transaction.expiresDate || match.expiresAt),
+    revoked, verifiedAt: Date.now(),
+  };
+  rebuildSubscription(state, match.userId);
+  writeState(state);
+  return { received: true, userId: match.userId, active: Boolean(state.subscriptions[match.userId]) };
+}
+async function processGooglePlayNotification(body, authorization) {
+  if (!process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON ||
+      !process.env.GOOGLE_PLAY_PUBSUB_AUDIENCE ||
+      !process.env.GOOGLE_PLAY_PUBSUB_EMAIL) {
+    throw Object.assign(new Error('google_play_notifications_not_configured'), { status: 503 });
+  }
+  const { google } = require('googleapis');
+  const idToken = String(authorization || '').startsWith('Bearer ') ? String(authorization).slice(7) : '';
+  if (!idToken) throw Object.assign(new Error('pubsub_auth_missing'), { status: 401 });
+  const oauth = new google.auth.OAuth2();
+  const ticket = await oauth.verifyIdToken({ idToken, audience: process.env.GOOGLE_PLAY_PUBSUB_AUDIENCE });
+  const claims = ticket.getPayload() || {};
+  if (claims.email !== process.env.GOOGLE_PLAY_PUBSUB_EMAIL || claims.email_verified !== true) {
+    throw Object.assign(new Error('pubsub_auth_invalid'), { status: 403 });
+  }
+  const encoded = body.message?.data;
+  if (!encoded) return { received: true, ignored: true };
+  const event = JSON.parse(Buffer.from(String(encoded), 'base64').toString('utf8'));
+  const notice = event.subscriptionNotification;
+  if (!notice?.purchaseToken) return { received: true, ignored: true };
+  const purchaseToken = String(notice.purchaseToken);
+  const tokenHash = crypto.createHash('sha256').update(purchaseToken).digest('hex');
+  const state = readState();
+  const matches = Object.values(state.storeTransactions).filter((item) =>
+    item.provider === 'google_play' && item.purchaseTokenHash === tokenHash);
+  if (!matches.length) return { received: true, ignored: true };
+  const credentials = JSON.parse(process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON);
+  const auth = new google.auth.GoogleAuth({ credentials, scopes: ['https://www.googleapis.com/auth/androidpublisher'] });
+  const publisher = google.androidpublisher({ version: 'v3', auth });
+  const response = await publisher.purchases.subscriptionsv2.get({
+    packageName: process.env.GOOGLE_PLAY_PACKAGE_NAME || 'uz.hamyon', token: purchaseToken,
+  });
+  const purchase = response.data;
+  const stateValue = String(purchase.subscriptionState || '');
+  const revoked = ['SUBSCRIPTION_STATE_EXPIRED', 'SUBSCRIPTION_STATE_REVOKED', 'SUBSCRIPTION_STATE_PENDING_PURCHASE_CANCELED'].includes(stateValue);
+  for (const item of matches) {
+    const line = (purchase.lineItems || []).find((candidate) => candidate.productId === item.productId);
+    const expiry = line?.expiryTime ? Date.parse(line.expiryTime) : 0;
+    item.revoked = revoked || !Number.isFinite(expiry) || expiry <= Date.now();
+    if (Number.isFinite(expiry) && expiry > 0) item.expiresAt = expiry;
+    item.verifiedAt = Date.now();
+  }
+  rebuildSubscription(state, matches[0].userId);
+  writeState(state);
+  return { received: true, userId: matches[0].userId, active: Boolean(state.subscriptions[matches[0].userId]) };
+}
+
 function getOrder(orderId) {
   const state = readState();
   return state.orders[String(orderId)] || Object.values(state.orders).find(o => o.providerTransactionId === String(orderId)) || null;
@@ -279,4 +366,4 @@ async function sendTelegramMessage(userHash, text) {
   });
   return response.ok;
 }
-module.exports = { catalog, createOrder, clickSignature, clickPrepare, clickComplete, paymeAuthorized, paymeRpc, createTelegramLink, linkTelegramStart, sendTelegramMessage, getOrder, getSubscription, verifyStorePurchase, storeAccountIdentifiers, userId };
+module.exports = { catalog, createOrder, clickSignature, clickPrepare, clickComplete, paymeAuthorized, paymeRpc, createTelegramLink, linkTelegramStart, sendTelegramMessage, getOrder, getSubscription, verifyStorePurchase, storeAccountIdentifiers, processAppleNotification, processGooglePlayNotification, userId };
