@@ -6,13 +6,3 @@ build/
 .idea/
 backend/data/
 backend/node_modules/
-
-*.jks
-*.keystore
-key.properties
-
-# release sirlar (release_setup.py)
-*.p12
-*.p8
-*.mobileprovision
-ios/ExportOptions.plist

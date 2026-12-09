@@ -6,8 +6,7 @@ Hamyon — platforma papkalarini yaratish va sozlash (bir marta ishga tushiring)
 
 Nima qiladi:
   1. `flutter create` bilan android/ va ios/ papkalarini yaratadi (lib/ ga tegmaydi)
-  2. Android: ruxsatlar, eslatma qabul qiluvchilari, nutqni aniqlash so'rovi,
-     desugaring, lint o'chirish (ilova va barcha plaginlar uchun)
+  2. Android: ruxsatlar, eslatma qabul qiluvchilari, nutqni aniqlash so'rovi, desugaring
   3. iOS: mikrofon, nutq, kamera, galereya ruxsat matnlari
   4. flutter pub get
 Qayta ishga tushirish xavfsiz — allaqachon qo'shilgan narsalar takrorlanmaydi.
@@ -48,54 +47,6 @@ SPEECH_QUERY = """        <intent>
         </intent>
 """
 
-# Ilovaning o'z moduli uchun lint sozlamasi
-LINT_KTS = """
-    lint {
-        checkReleaseBuilds = false
-        abortOnError = false
-    }
-"""
-
-LINT_GROOVY = """
-    lint {
-        checkReleaseBuilds false
-        abortOnError false
-    }
-"""
-
-# Barcha modullar (plaginlar ham) uchun: lint task'larini butunlay o'chirish.
-# Plaginlar (masalan image_picker_android) o'z modullarida lint ishga tushiradi
-# va u Java versiyasi bilan mos kelmay qulaydi. taskGraph.whenReady barcha
-# task'lar ro'yxati tayyor bo'lgandan keyin ishlaydi, shuning uchun kech
-# ro'yxatdan o'tgan lint task'lari ham o'chadi.
-ROOT_LINT_KTS = """
-// LINT_DISABLED: plaginlardagi lint Java versiyasi bilan mos kelmay qulaydi
-gradle.taskGraph.whenReady {
-    allTasks.forEach { task ->
-        if (task.name.startsWith("lintVital") ||
-            task.name.startsWith("lintAnalyze") ||
-            task.name.startsWith("lintReport") ||
-            task.name.startsWith("lintFix")) {
-            task.enabled = false
-        }
-    }
-}
-"""
-
-ROOT_LINT_GROOVY = """
-// LINT_DISABLED: plaginlardagi lint Java versiyasi bilan mos kelmay qulaydi
-gradle.taskGraph.whenReady { graph ->
-    graph.allTasks.each { task ->
-        if (task.name.startsWith("lintVital") ||
-            task.name.startsWith("lintAnalyze") ||
-            task.name.startsWith("lintReport") ||
-            task.name.startsWith("lintFix")) {
-            task.enabled = false
-        }
-    }
-}
-"""
-
 IOS_KEYS = {
     "NSMicrophoneUsageDescription": "Xarajat va vazifalarni ovoz bilan qo'shish uchun mikrofon kerak.",
     "NSSpeechRecognitionUsageDescription": "Aytganingizni matnga aylantirib, yozuv yaratish uchun.",
@@ -115,8 +66,6 @@ def run(cmd):
 def patch_gradle_kts(s: str) -> str:
     if "isCoreLibraryDesugaringEnabled" not in s:
         s = s.replace("compileOptions {", "compileOptions {\n        isCoreLibraryDesugaringEnabled = true", 1)
-    if "checkReleaseBuilds" not in s:
-        s = s.replace("android {", "android {" + LINT_KTS, 1)
     if DESUGAR not in s:
         s = s.rstrip() + f'\n\ndependencies {{\n    coreLibraryDesugaring("{DESUGAR}")\n}}\n'
     return s
@@ -125,22 +74,8 @@ def patch_gradle_kts(s: str) -> str:
 def patch_gradle_groovy(s: str) -> str:
     if "coreLibraryDesugaringEnabled" not in s:
         s = s.replace("compileOptions {", "compileOptions {\n        coreLibraryDesugaringEnabled true", 1)
-    if "checkReleaseBuilds" not in s:
-        s = s.replace("android {", "android {" + LINT_GROOVY, 1)
     if DESUGAR not in s:
         s = s.rstrip() + f"\n\ndependencies {{\n    coreLibraryDesugaring '{DESUGAR}'\n}}\n"
-    return s
-
-
-def patch_root_gradle_kts(s: str) -> str:
-    if "LINT_DISABLED" not in s:
-        s = s.rstrip() + "\n" + ROOT_LINT_KTS
-    return s
-
-
-def patch_root_gradle_groovy(s: str) -> str:
-    if "LINT_DISABLED" not in s:
-        s = s.rstrip() + "\n" + ROOT_LINT_GROOVY
     return s
 
 
@@ -210,30 +145,13 @@ def copy_icons():
 def main():
     run(["flutter", "create", "--org", "uz", "--project-name", "hamyon", "--platforms", "android,ios", "."])
     print("Sozlanmoqda:")
-
-    android_dir = os.path.join(ROOT, "android")
-    app = os.path.join(android_dir, "app")
-
-    # 1. Ilova moduli (desugaring + lint)
+    app = os.path.join(ROOT, "android", "app")
     kts, groovy = os.path.join(app, "build.gradle.kts"), os.path.join(app, "build.gradle")
     if os.path.exists(kts):
         patch_file(kts, patch_gradle_kts)
     elif os.path.exists(groovy):
         patch_file(groovy, patch_gradle_groovy)
-
-    # 2. Ildiz Gradle fayli: barcha modullar (plaginlar) uchun lint o'chirish
-    root_kts = os.path.join(android_dir, "build.gradle.kts")
-    root_groovy = os.path.join(android_dir, "build.gradle")
-    if os.path.exists(root_kts):
-        patch_file(root_kts, patch_root_gradle_kts)
-    elif os.path.exists(root_groovy):
-        patch_file(root_groovy, patch_root_gradle_groovy)
-    else:
-        print("  ! android/build.gradle(.kts) topilmadi — lint o'chirilmadi")
-
-    # 3. Manifest
     patch_file(os.path.join(app, "src", "main", "AndroidManifest.xml"), patch_manifest)
-
     copy_icons()
     plist = os.path.join(ROOT, "ios", "Runner", "Info.plist")
     if os.path.exists(plist):

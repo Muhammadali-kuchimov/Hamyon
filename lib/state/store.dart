@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/db.dart';
 import '../data/models.dart';
+import '../data/subscription.dart';
 import '../services/notifications.dart';
 
 /// Ilovaning yagona holat manbai: lokal bazani xotirada ushlaydi, o'zgarishlarni yozadi
@@ -25,7 +26,8 @@ class Store extends ChangeNotifier {
   String get currency => _prefs.getString('currency') ?? 'UZS';
   set currency(String v) => _setStr('currency', v);
 
-  ThemeMode get themeMode => ThemeMode.values[_prefs.getInt('theme') ?? ThemeMode.dark.index];
+  ThemeMode get themeMode =>
+      ThemeMode.values[_prefs.getInt('theme') ?? ThemeMode.dark.index];
   set themeMode(ThemeMode m) {
     _prefs.setInt('theme', m.index);
     notifyListeners();
@@ -64,9 +66,16 @@ class Store extends ChangeNotifier {
   /// 1 birlik valyuta necha so'm (taxminiy, foydalanuvchi o'zgartiradi).
   Map<String, double> get rates {
     final raw = _prefs.getString('rates');
-    final def = {'UZS': 1.0, 'USD': 12000.0, 'EUR': 14000.0, 'RUB': 150.0, 'KZT': 25.0};
+    final def = {
+      'UZS': 1.0,
+      'USD': 12000.0,
+      'EUR': 14000.0,
+      'RUB': 150.0,
+      'KZT': 25.0
+    };
     if (raw == null) return def;
-    final m = (jsonDecode(raw) as Map).map((k, v) => MapEntry(k as String, (v as num).toDouble()));
+    final m = (jsonDecode(raw) as Map)
+        .map((k, v) => MapEntry(k as String, (v as num).toDouble()));
     return {...def, ...m};
   }
 
@@ -82,12 +91,65 @@ class Store extends ChangeNotifier {
   }
 
   // ───────────── Ishga tushirish ─────────────
+  // PREMIUM OBUNA TIZIMI
+
+  Subscription get subscription {
+    final raw = _prefs.getString('subscription');
+    if (raw == null) return const Subscription();
+
+    try {
+      return Subscription.fromMap(
+        (jsonDecode(raw) as Map).cast<String, dynamic>(),
+      );
+    } catch (_) {
+      return const Subscription();
+    }
+  }
+
+  bool get isPremium => subscription.isPremium;
+
+  bool get isTrialActive => subscription.isTrialActive;
+
+  int get subscriptionDaysRemaining => subscription.daysRemaining;
+
+  Future<bool> startFreeTrial({int days = 7}) async {
+    if (_prefs.getBool('trialUsed') ?? false) {
+      return false;
+    }
+
+    final trial = Subscription(
+      trialEndsAt: DateTime.now().add(Duration(days: days)),
+    );
+
+    await _prefs.setString(
+      'subscription',
+      jsonEncode(trial.toMap()),
+    );
+
+    await _prefs.setBool('trialUsed', true);
+
+    notifyListeners();
+    return true;
+  }
+
+  // Obuna muddati tugagan bo'lsa, holatni yangilash.
+  Future<void> refreshSubscription() async {
+    final current = subscription;
+
+    if (!current.isPremium && _prefs.getString('subscription') != null) {
+      await _prefs.remove('subscription');
+    }
+
+    notifyListeners();
+  }
+
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
     if (_prefs.getString('syncKey') == null) {
       final r = Random.secure();
       final bytes = List<int>.generate(32, (_) => r.nextInt(256));
-      await _prefs.setString('syncKey', base64UrlEncode(bytes).replaceAll('=', ''));
+      await _prefs.setString(
+          'syncKey', base64UrlEncode(bytes).replaceAll('=', ''));
     }
     await _db.open();
     for (final row in await _db.all()) {
@@ -116,7 +178,8 @@ class Store extends ChangeNotifier {
 
   Future<void> remove(Entity e) async {
     _data[e.kind]?.remove(e.id);
-    await _db.put(e.kind, e.id, const {}, DateTime.now().millisecondsSinceEpoch, deleted: true);
+    await _db.put(e.kind, e.id, const {}, DateTime.now().millisecondsSinceEpoch,
+        deleted: true);
     await Notifier.instance.cancel(e.id);
     notifyListeners();
     _scheduleSync();
@@ -132,9 +195,11 @@ class Store extends ChangeNotifier {
   List<T> _list<T>(String kind, T Function(String, Map<String, dynamic>) f) =>
       (_data[kind] ?? const {}).entries.map((e) => f(e.key, e.value)).toList();
 
-  List<Txn> get txns => _list('txn', Txn.fromMap)..sort((a, b) => b.date.compareTo(a.date));
+  List<Txn> get txns =>
+      _list('txn', Txn.fromMap)..sort((a, b) => b.date.compareTo(a.date));
   List<TxnCategory> get categories => _list('category', TxnCategory.fromMap);
-  List<Debt> get debts => _list('debt', Debt.fromMap)..sort((a, b) => b.date.compareTo(a.date));
+  List<Debt> get debts =>
+      _list('debt', Debt.fromMap)..sort((a, b) => b.date.compareTo(a.date));
   List<Goal> get goals => _list('goal', Goal.fromMap);
   List<Habit> get habits => _list('habit', Habit.fromMap);
   List<TaskItem> get tasks => _list('task', TaskItem.fromMap)
@@ -142,17 +207,25 @@ class Store extends ChangeNotifier {
       if (a.done != b.done) return a.done ? 1 : -1;
       return (a.dueAt ?? 1 << 52).compareTo(b.dueAt ?? 1 << 52);
     });
-  List<Product> get products => _list('product', Product.fromMap)..sort((a, b) => a.name.compareTo(b.name));
-  List<StockMove> get stockMoves => _list('stock', StockMove.fromMap)..sort((a, b) => b.date.compareTo(a.date));
+  List<Product> get products => _list('product', Product.fromMap)
+    ..sort((a, b) => a.name.compareTo(b.name));
+  List<StockMove> get stockMoves => _list('stock', StockMove.fromMap)
+    ..sort((a, b) => b.date.compareTo(a.date));
   List<CalEvent> get events => _list('event', CalEvent.fromMap);
 
   TxnCategory categoryOf(String id) {
     final m = _data['category']?[id];
     if (m != null) return TxnCategory.fromMap(id, m);
-    return TxnCategory(id: id, name: 'Boshqa', emoji: '📦', type: TxnType.expense, color: 0xFF94A3B8);
+    return TxnCategory(
+        id: id,
+        name: 'Boshqa',
+        emoji: '📦',
+        type: TxnType.expense,
+        color: 0xFF94A3B8);
   }
 
-  List<TxnCategory> categoriesOf(TxnType t) => categories.where((c) => c.type == t).toList();
+  List<TxnCategory> categoriesOf(TxnType t) =>
+      categories.where((c) => c.type == t).toList();
 
   // ───────────── Hisob-kitob ─────────────
   double toMain(double amount, String cur) {
@@ -166,12 +239,15 @@ class Store extends ChangeNotifier {
     return d.year == month.year && d.month == month.month;
   }
 
-  List<Txn> txnsOfMonth(DateTime month) => txns.where((t) => _inMonth(t.date, month)).toList();
+  List<Txn> txnsOfMonth(DateTime month) =>
+      txns.where((t) => _inMonth(t.date, month)).toList();
 
-  double sumOf(Iterable<Txn> list, TxnType type) =>
-      list.where((t) => t.type == type).fold(0.0, (s, t) => s + toMain(t.amount, t.currency));
+  double sumOf(Iterable<Txn> list, TxnType type) => list
+      .where((t) => t.type == type)
+      .fold(0.0, (s, t) => s + toMain(t.amount, t.currency));
 
-  double get balance => sumOf(txns, TxnType.income) - sumOf(txns, TxnType.expense);
+  double get balance =>
+      sumOf(txns, TxnType.income) - sumOf(txns, TxnType.expense);
 
   double get owedToMe => debts
       .where((d) => d.direction == DebtDirection.gave && !d.closed)
@@ -181,7 +257,8 @@ class Store extends ChangeNotifier {
       .where((d) => d.direction == DebtDirection.took && !d.closed)
       .fold(0.0, (s, d) => s + toMain(d.left, d.currency));
 
-  Map<String, double> spentByCategory(DateTime month, {TxnType type = TxnType.expense}) {
+  Map<String, double> spentByCategory(DateTime month,
+      {TxnType type = TxnType.expense}) {
     final m = <String, double>{};
     for (final t in txnsOfMonth(month).where((t) => t.type == type)) {
       m[t.categoryId] = (m[t.categoryId] ?? 0) + toMain(t.amount, t.currency);
@@ -216,17 +293,44 @@ class Store extends ChangeNotifier {
     if (recordMoney && mv.total > 0) {
       switch (mv.type) {
         case StockKind.inbound:
-          await save(Txn(type: TxnType.expense, amount: mv.total, currency: currency, categoryId: 'other', note: 'Kirim: ${p.name} × ${_q(mv.qty)}', date: mv.date, source: 'stock'), notify: false);
+          await save(
+              Txn(
+                  type: TxnType.expense,
+                  amount: mv.total,
+                  currency: currency,
+                  categoryId: 'other',
+                  note: 'Kirim: ${p.name} × ${_q(mv.qty)}',
+                  date: mv.date,
+                  source: 'stock'),
+              notify: false);
         case StockKind.sale:
-          await save(Txn(type: TxnType.income, amount: mv.total, currency: currency, categoryId: 'business', note: 'Sotuv: ${p.name} × ${_q(mv.qty)}', date: mv.date, source: 'stock'), notify: false);
+          await save(
+              Txn(
+                  type: TxnType.income,
+                  amount: mv.total,
+                  currency: currency,
+                  categoryId: 'business',
+                  note: 'Sotuv: ${p.name} × ${_q(mv.qty)}',
+                  date: mv.date,
+                  source: 'stock'),
+              notify: false);
         case StockKind.credit:
-          await save(Debt(person: mv.customer.isEmpty ? 'Mijoz' : mv.customer, amount: mv.total, currency: currency, direction: DebtDirection.gave, note: 'Nasiya: ${p.name} × ${_q(mv.qty)}', date: mv.date), notify: false);
+          await save(
+              Debt(
+                  person: mv.customer.isEmpty ? 'Mijoz' : mv.customer,
+                  amount: mv.total,
+                  currency: currency,
+                  direction: DebtDirection.gave,
+                  note: 'Nasiya: ${p.name} × ${_q(mv.qty)}',
+                  date: mv.date),
+              notify: false);
       }
     }
     notifyListeners();
   }
 
-  String _q(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+  String _q(double v) =>
+      v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
   // ───────────── Zaxira nusxa ─────────────
   String exportJson() => jsonEncode({'app': 'hamyon', 'v': 1, 'data': _data});
@@ -275,7 +379,8 @@ class Store extends ChangeNotifier {
     }
   }
 
-  Map<String, String> get _headers => {'authorization': 'Bearer $syncKey', 'content-type': 'application/json'};
+  Map<String, String> get _headers =>
+      {'authorization': 'Bearer $syncKey', 'content-type': 'application/json'};
 
   Future<bool> syncNow() async {
     if (serverUrl.isEmpty || syncing) return false;
@@ -287,9 +392,13 @@ class Store extends ChangeNotifier {
       final res = await http
           .post(Uri.parse('$serverUrl/sync'),
               headers: _headers,
-              body: jsonEncode({'since': cursor, 'changes': dirty.map((r) => r.toSyncJson()).toList()}))
+              body: jsonEncode({
+                'since': cursor,
+                'changes': dirty.map((r) => r.toSyncJson()).toList()
+              }))
           .timeout(const Duration(seconds: 25));
-      if (res.statusCode != 200) throw Exception('Server javobi: ${res.statusCode}');
+      if (res.statusCode != 200)
+        throw Exception('Server javobi: ${res.statusCode}');
       final j = jsonDecode(res.body) as Map<String, dynamic>;
       await _db.markClean(dirty);
       for (final c in (j['changes'] as List? ?? const [])) {
@@ -299,7 +408,9 @@ class Store extends ChangeNotifier {
       await _prefs.setInt('lastSync', DateTime.now().millisecondsSinceEpoch);
       return true;
     } catch (e) {
-      syncError = e is TimeoutException ? 'Server javob bermadi' : e.toString().replaceFirst('Exception: ', '');
+      syncError = e is TimeoutException
+          ? 'Server javob bermadi'
+          : e.toString().replaceFirst('Exception: ', '');
       return false;
     } finally {
       syncing = false;
@@ -336,15 +447,20 @@ class Store extends ChangeNotifier {
   /// Server sozlangan va unda AI kaliti bo'lsa, chekni o'qiydi.
   Future<Map<String, dynamic>> readReceipt(List<int> bytes, String mime) async {
     if (serverUrl.isEmpty) {
-      throw Exception("Chekni o'qish uchun Sozlamalar → Server manzilini kiriting");
+      throw Exception(
+          "Chekni o'qish uchun Sozlamalar → Server manzilini kiriting");
     }
     final res = await http
         .post(Uri.parse('$serverUrl/ai/receipt'),
-            headers: _headers, body: jsonEncode({'imageBase64': base64Encode(bytes), 'mime': mime}))
+            headers: _headers,
+            body:
+                jsonEncode({'imageBase64': base64Encode(bytes), 'mime': mime}))
         .timeout(const Duration(seconds: 60));
     final j = jsonDecode(res.body) as Map<String, dynamic>;
-    if (res.statusCode == 501) throw Exception('Serverda AI yoqilmagan (ANTHROPIC_API_KEY)');
-    if (res.statusCode != 200) throw Exception("Chekni o'qib bo'lmadi (${res.statusCode})");
+    if (res.statusCode == 501)
+      throw Exception('Serverda AI yoqilmagan (ANTHROPIC_API_KEY)');
+    if (res.statusCode != 200)
+      throw Exception("Chekni o'qib bo'lmadi (${res.statusCode})");
     return j;
   }
 
