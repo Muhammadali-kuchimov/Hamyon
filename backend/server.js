@@ -179,6 +179,13 @@ const server = http.createServer(async (req, res) => {
       try { return send(res, 201, billing.createOrder(token, body.planId, body.provider)); }
       catch (e) { return send(res, e.status || 500, { error: e.message }); }
     }
+    if (url.pathname === "/billing/store/verify") {
+      try {
+        const result = await billing.verifyStorePurchase(token, body);
+        await billing.sendTelegramMessage(billing.userId(token), "Hamyon Premium obunangiz App Store / Google Play orqali tasdiqlandi.");
+        return send(res, 200, result);
+      } catch (e) { return send(res, e.status || 502, { error: e.message }); }
+    }
     if (url.pathname === "/telegram/link") {
       try { return send(res, 200, billing.createTelegramLink(token, process.env.TELEGRAM_BOT_USERNAME)); }
       catch (e) { return send(res, e.status || 500, { error: e.message }); }
