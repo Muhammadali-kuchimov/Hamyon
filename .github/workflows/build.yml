@@ -3,8 +3,9 @@ name: APK
 
 on:
   push:
-    branches: [main, 'feat/**']
+    branches: [main]
   pull_request:
+    types: [opened, reopened]
     branches: [main]
   workflow_dispatch:
 
