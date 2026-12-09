@@ -228,7 +228,7 @@ async function verifyStorePurchase(token, body) {
   if (!['google_play', 'apple_app_store'].includes(provider)) throw Object.assign(new Error('store_provider_not_supported'), { status: 400 });
   const plan = storeProductPlan(productId, provider);
   if (!plan) throw Object.assign(new Error('store_product_not_allowed'), { status: 400 });
-  const accountId = userId(token), state = readState();
+  const accountId = userId(token);
   if (provider === 'google_play') {
     if (!process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON || !body.purchaseToken) throw Object.assign(new Error('google_play_not_configured'), { status: 503 });
     const { google } = require('googleapis');
@@ -245,7 +245,7 @@ async function verifyStorePurchase(token, body) {
     const externalId = purchase.externalAccountIdentifiers?.obfuscatedExternalAccountId;
     if (externalId && externalId !== accountId) throw Object.assign(new Error('google_account_mismatch'), { status: 403 });
     const tokenHash = crypto.createHash('sha256').update(String(body.purchaseToken)).digest('hex');
-    return saveStoreEntitlement(state, accountId, provider, productId, String(purchase.latestOrderId || tokenHash), expiresAt, tokenHash);
+    return saveStoreEntitlement(readState(), accountId, provider, productId, String(purchase.latestOrderId || tokenHash), expiresAt, tokenHash);
   }
   if (!process.env.APPLE_ROOT_CERTIFICATES_BASE64 || !body.signedTransactionInfo || !process.env.APPLE_BUNDLE_ID) {
     throw Object.assign(new Error('apple_store_not_configured'), { status: 503 });
@@ -263,7 +263,7 @@ async function verifyStorePurchase(token, body) {
   if (transaction.appAccountToken && transaction.appAccountToken !== appAccountToken(token)) throw Object.assign(new Error('apple_account_mismatch'), { status: 403 });
   const txId = String(transaction.transactionId || transaction.originalTransactionId || '');
   if (!txId) throw Object.assign(new Error('apple_transaction_id_missing'), { status: 400 });
-  return saveStoreEntitlement(state, accountId, provider, productId, txId, expiresAt, null, String(transaction.originalTransactionId || ''));
+  return saveStoreEntitlement(readState(), accountId, provider, productId, txId, expiresAt, null, String(transaction.originalTransactionId || ''));
 }
 
 
@@ -327,10 +327,10 @@ async function processGooglePlayNotification(body, authorization) {
   if (!notice?.purchaseToken) return { received: true, ignored: true };
   const purchaseToken = String(notice.purchaseToken);
   const tokenHash = crypto.createHash('sha256').update(purchaseToken).digest('hex');
-  const state = readState();
-  const matches = Object.values(state.storeTransactions).filter((item) =>
+  const initialState = readState();
+  const initialMatches = Object.values(initialState.storeTransactions).filter((item) =>
     item.provider === 'google_play' && item.purchaseTokenHash === tokenHash);
-  if (!matches.length) return { received: true, ignored: true };
+  if (!initialMatches.length) return { received: true, ignored: true };
   const credentials = JSON.parse(process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON);
   const auth = new google.auth.GoogleAuth({ credentials, scopes: ['https://www.googleapis.com/auth/androidpublisher'] });
   const publisher = google.androidpublisher({ version: 'v3', auth });
@@ -338,6 +338,11 @@ async function processGooglePlayNotification(body, authorization) {
     packageName: process.env.GOOGLE_PLAY_PACKAGE_NAME || 'uz.hamyon', token: purchaseToken,
   });
   const purchase = response.data;
+  const externalId = purchase.externalAccountIdentifiers?.obfuscatedExternalAccountId;
+  if (externalId && externalId !== initialMatches[0].userId) throw Object.assign(new Error('google_notification_account_mismatch'), { status: 403 });
+  const state = readState();
+  const matches = Object.values(state.storeTransactions).filter((item) => item.provider === 'google_play' && item.purchaseTokenHash === tokenHash);
+  if (!matches.length) return { received: true, ignored: true };
   const stateValue = String(purchase.subscriptionState || '');
   const revoked = ['SUBSCRIPTION_STATE_EXPIRED', 'SUBSCRIPTION_STATE_REVOKED', 'SUBSCRIPTION_STATE_PENDING_PURCHASE_CANCELED'].includes(stateValue);
   for (const item of matches) {
