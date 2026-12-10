@@ -53,6 +53,26 @@ test("sinxron: ikki qurilma, LWW, izolyatsiya", async () => {
     // AI kalitsiz chek — 501
     [s] = await call(port, "/ai/receipt", TOKEN_A, { imageBase64: "abc" });
     assert.equal(s, 501);
+
+    // Billing profile, public catalog va native store account binding.
+    let billingResponse = await fetch(`http://127.0.0.1:${port}/billing/me`, {
+      headers: { authorization: `Bearer ${TOKEN_A}` },
+    });
+    let billingProfile = await billingResponse.json();
+    assert.equal(billingResponse.status, 200);
+    assert.equal(billingProfile.plan, "free");
+    billingResponse = await fetch(`http://127.0.0.1:${port}/billing/store/account`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${TOKEN_A}`, "content-type": "application/json" },
+      body: "{}",
+    });
+    const storeAccount = await billingResponse.json();
+    assert.match(storeAccount.googlePlayAccountId, /^[a-f0-9]{64}$/);
+    assert.match(storeAccount.appStoreAccountToken, /^[0-9a-f-]{36}$/);
+    billingResponse = await fetch(`http://127.0.0.1:${port}/billing/catalog`);
+    const catalog = await billingResponse.json();
+    assert.equal(billingResponse.status, 200);
+    assert.equal(catalog.plans.length, 2);
   } finally {
     server.close();
   }

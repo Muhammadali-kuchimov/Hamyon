@@ -26,6 +26,7 @@ class Subscription {
         (trialEndsAt != null && trialEndsAt!.isAfter(now));
   }
 
+
   int get daysRemaining {
     final end =
         trialEndsAt?.isAfter(DateTime.now()) == true ? trialEndsAt : expiresAt;

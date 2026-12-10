@@ -1,4 +1,4 @@
-// Hamyon — sinxronlash va AI serveri (bog'liqliksiz, Node 18+).
+// Hamyon — sinxronlash, AI va billing serveri (Node 22+).
 //   PORT=8080 ANTHROPIC_API_KEY=... node server.js
 // Ma'lumotlar ./data/<token-hash>.json fayllarida saqlanadi (kichik va o'rta yuklama uchun yetarli;
 // katta miqyosda Postgres'ga ko'chirish oson — store() / load() ni almashtiring).
@@ -8,6 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { parse } = require("./parser");
+const billing = require("./billing");
 
 const PORT = parseInt(process.env.PORT || "8080", 10);
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
@@ -48,7 +49,16 @@ function readBody(req) {
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
     req.on("data", (c) => { size += c.length; if (size > MAX_BODY) { reject(new Error("too_large")); req.destroy(); } else chunks.push(c); });
-    req.on("end", () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : {}); } catch { reject(new Error("bad_json")); } });
+    req.on("end", () => {
+      try {
+        const raw = Buffer.concat(chunks).toString("utf8");
+        if ((req.headers["content-type"] || "").includes("application/x-www-form-urlencoded")) {
+          resolve(Object.fromEntries(new URLSearchParams(raw)));
+        } else {
+          resolve(raw ? JSON.parse(raw) : {});
+        }
+      } catch { reject(new Error("bad_json")); }
+    });
     req.on("error", reject);
   });
 }
@@ -113,18 +123,100 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "OPTIONS") return send(res, 204, {});
     const url = new URL(req.url, "http://x");
     if (req.method === "GET" && url.pathname === "/health") return send(res, 200, { ok: true, ai: !!AI_KEY });
+    if (req.method === "GET" && url.pathname === "/billing/catalog") return send(res, 200, { plans: billing.catalog() });
+    if (req.method === "GET" && url.pathname === "/billing/me") {
+      const token = tokenOf(req); if (!token) return send(res, 401, { error: "unauthorized" });
+      return send(res, 200, billing.getSubscription(token));
+    }
     if (req.method !== "POST") return send(res, 404, { error: "not_found" });
+
+    const body = await readBody(req);
+    if (url.pathname === "/billing/click") {
+      const result = String(body.action) === "0" ? billing.clickPrepare(body) : billing.clickComplete(body);
+      if (result.error === 0 && result.error_note === "Success" && String(body.action) === "1") {
+        const order = billing.getOrder(body.merchant_trans_id);
+        if (order) await billing.sendTelegramMessage(order.userId, "Hamyon Premium obunangiz muvaffaqiyatli faollashtirildi.");
+      }
+      return send(res, 200, result);
+    }
+    if (url.pathname === "/billing/payme") {
+      if (!billing.paymeAuthorized(req.headers.authorization)) return send(res, 200, {
+        jsonrpc: "2.0", id: body.id ?? null,
+        error: { code: -32504, message: { uz: "Ruxsat yo'q", ru: "Нет доступа", en: "Unauthorized" } },
+      });
+      const result = billing.paymeRpc(body);
+      if (body.method === "PerformTransaction" && !result.error) {
+        const tx = result.result && result.result.transaction;
+        if (tx) {
+          const order = billing.getOrder(tx);
+          if (order) await billing.sendTelegramMessage(order.userId, "Hamyon Premium obunangiz muvaffaqiyatli faollashtirildi.");
+        }
+      }
+      return send(res, 200, result);
+    }
+    if (url.pathname === "/telegram/webhook") {
+      const expected = process.env.TELEGRAM_WEBHOOK_SECRET || "";
+      if (!expected || req.headers["x-telegram-bot-api-secret-token"] !== expected) return send(res, 403, { ok: false });
+      const message = body.message || body.edited_message;
+      if (message && message.chat && message.text) {
+        const result = billing.linkTelegramStart(message.text, message.chat.id);
+        const tokenValue = process.env.TELEGRAM_BOT_TOKEN;
+        if (tokenValue) {
+          const text = result.linked ? "Hamyon hisobingiz Telegram bilan muvaffaqiyatli bog'landi. Obuna xabarlari shu yerga keladi." :
+            (result.expired ? "Ulanish kodi eskirgan. Hamyon ilovasidan yangi kod oling." : "Hamyonni ulash uchun ilovadagi tugma orqali botga kiring.");
+          await fetch("https://api.telegram.org/bot" + tokenValue + "/sendMessage", {
+            method: "POST", headers: { "content-type": "application/json" },
+            body: JSON.stringify({ chat_id: message.chat.id, text }),
+          });
+        }
+      }
+      return send(res, 200, { ok: true });
+    }
+    if (url.pathname === "/billing/apple/notifications") {
+      try {
+        const result = await billing.processAppleNotification(body);
+        if (result.userId) {
+          const message = result.active ? "Apple obunangiz yangilandi." : "Apple obunangizning holati o'zgardi. Hamyon Premium holatini tekshiring.";
+          await billing.sendTelegramMessage(result.userId, message);
+        }
+        return send(res, 200, { received: true });
+      } catch (e) { return send(res, e.status || 500, { error: e.message }); }
+    }
+    if (url.pathname === "/billing/google/rtdn") {
+      try {
+        const result = await billing.processGooglePlayNotification(body, req.headers.authorization);
+        if (result.userId) {
+          const message = result.active ? "Google Play obunangiz yangilandi." : "Google Play obunangizning holati o'zgardi. Hamyon Premium holatini tekshiring.";
+          await billing.sendTelegramMessage(result.userId, message);
+        }
+        return send(res, 200, { received: true });
+      } catch (e) { return send(res, e.status || 500, { error: e.message }); }
+    }
 
     const token = tokenOf(req);
     if (!token) return send(res, 401, { error: "unauthorized" });
-    const body = await readBody(req);
-
+    if (url.pathname === "/billing/orders") {
+      try { return send(res, 201, billing.createOrder(token, body.planId, body.provider)); }
+      catch (e) { return send(res, e.status || 500, { error: e.message }); }
+    }
+    if (url.pathname === "/billing/store/account") return send(res, 200, billing.storeAccountIdentifiers(token));
+    if (url.pathname === "/billing/store/verify") {
+      try {
+        const result = await billing.verifyStorePurchase(token, body);
+        await billing.sendTelegramMessage(billing.userId(token), "Hamyon Premium obunangiz App Store / Google Play orqali tasdiqlandi.");
+        return send(res, 200, result);
+      } catch (e) { return send(res, e.status || 502, { error: e.message }); }
+    }
+    if (url.pathname === "/telegram/link") {
+      try { return send(res, 200, billing.createTelegramLink(token, process.env.TELEGRAM_BOT_USERNAME)); }
+      catch (e) { return send(res, e.status || 500, { error: e.message }); }
+    }
     if (url.pathname === "/sync") return send(res, 200, sync(token, body));
     if (url.pathname === "/ai/parse") return send(res, 200, parse(String(body.text || ""), body.now ? new Date(body.now) : new Date()));
     if (url.pathname === "/ai/receipt") { const [code, obj] = await receipt(body); return send(res, code, obj); }
     return send(res, 404, { error: "not_found" });
   } catch (e) {
-    const code = e.message === "too_large" ? 413 : e.message === "bad_json" ? 400 : 500;
+    const code = e.status || (e.message === "too_large" ? 413 : e.message === "bad_json" ? 400 : 500);
     if (code === 500) console.error(e);
     send(res, code, { error: e.message });
   }

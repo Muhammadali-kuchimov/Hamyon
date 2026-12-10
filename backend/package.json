@@ -4,9 +4,15 @@
   "private": true,
   "description": "Hamyon: offline-first sinxronlash va AI serveri",
   "main": "server.js",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node server.js",
     "test": "node --test"
+  },
+  "dependencies": {
+    "@apple/app-store-server-library": "^3.1.0",
+    "googleapis": "^191.0.0"
   }
 }

@@ -61,7 +61,7 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final r = BorderRadius.circular(22);
+    final r = BorderRadius.circular(24);
     return Material(
       color: Colors.transparent,
       child: Ink(
@@ -69,7 +69,10 @@ class AppCard extends StatelessWidget {
           color: gradient == null ? (color ?? cs.surface) : null,
           gradient: gradient,
           borderRadius: r,
-          border: gradient == null ? Border.all(color: cs.outline) : null,
+          border: gradient == null ? Border.all(color: cs.outline.withValues(alpha: 0.72)) : null,
+          boxShadow: gradient == null
+              ? [BoxShadow(color: Colors.black.withValues(alpha: Theme.of(context).brightness == Brightness.dark ? 0.10 : 0.035), blurRadius: 18, offset: const Offset(0, 6))]
+              : [BoxShadow(color: cs.primary.withValues(alpha: 0.20), blurRadius: 22, offset: const Offset(0, 8))],
         ),
         child: InkWell(
           borderRadius: r,
@@ -109,10 +112,10 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 22, 4, 10),
+        padding: const EdgeInsets.fromLTRB(4, 26, 4, 12),
         child: Row(
           children: [
-            Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+            Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.2))),
             if (action != null)
               GestureDetector(
                 onTap: onAction,

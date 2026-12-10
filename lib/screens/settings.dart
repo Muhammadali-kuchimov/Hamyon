@@ -6,6 +6,7 @@ import '../core/format.dart';
 import '../core/theme.dart';
 import '../services/notifications.dart';
 import '../state/store.dart';
+import 'subscription_screen.dart';
 import '../widgets/common.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -34,6 +35,16 @@ class SettingsScreen extends StatelessWidget {
               title: Text(store.name.isEmpty ? 'Ismingiz' : store.name, style: const TextStyle(fontWeight: FontWeight.w700)),
               trailing: const Icon(Icons.edit_outlined),
               onTap: () => _editText(context, 'Ism', store.name, (v) => store.name = v),
+            ),
+          ]),
+          const SectionTitle('Obuna va xizmatlar'),
+          group([
+            ListTile(
+              leading: const Icon(Icons.workspace_premium_rounded),
+              title: const Text('Hamyon Premium'),
+              subtitle: Text(store.isPremium ? 'Premium faol · ${store.subscriptionDaysRemaining} kun qoldi' : 'Bepul tarif · Premium imkoniyatlari', style: muted),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SubscriptionScreen())),
             ),
           ]),
           const SectionTitle("Ko'rinish"),

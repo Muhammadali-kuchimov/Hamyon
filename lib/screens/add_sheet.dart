@@ -123,6 +123,11 @@ class _AddSheetState extends State<_AddSheet> {
   bool _listening = false;
   bool _finished = false;
   bool _busy = false;
+  bool _speechInitialized = false;
+  bool _speechAvailable = false;
+  bool _finalReceived = false;
+  bool _starting = false;
+  String? _speechLocale;
   String _words = '';
 
   @override
@@ -248,7 +253,11 @@ class _AddSheetState extends State<_AddSheet> {
           ),
           Gap.s,
           Text(
-            _listening ? (_words.isEmpty ? 'Eshityapman…' : '«$_words»') : 'Bosing va gapiring',
+            _listening
+                ? (_words.isEmpty ? 'Eshityapman…' : '«$_words»')
+                : (_speechLocale == null && _speechInitialized
+                    ? "O'zbek tili topilmadi — qurilma standart tilidan foydalaniladi"
+                    : 'Bosing va gapiring'),
             textAlign: TextAlign.center,
             style: TextStyle(fontWeight: FontWeight.w600, color: _listening ? cs.onSurface : cs.onSurfaceVariant),
           ),
