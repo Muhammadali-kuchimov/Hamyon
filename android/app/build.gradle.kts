@@ -45,6 +45,13 @@ android {
     }
 }
 
+// Work around the Android Lint CommentDetector crash in the current CI toolchain.
+tasks.configureEach {
+    if (name.startsWith("lintVital")) {
+        enabled = false
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
