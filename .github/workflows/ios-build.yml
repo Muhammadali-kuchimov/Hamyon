@@ -3,15 +3,22 @@ name: iOS Build
 on:
   push:
     branches: [main]
+  pull_request:
+    types: [opened, reopened, synchronize]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: hamyon-ios-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   ios:
     name: Build Hamyon for iOS (unsigned)
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 45
 
     steps:
@@ -19,9 +26,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Select Xcode
-        run: |
-          xcodebuild -version
-          xcode-select -p
+        run: xcodebuild -version
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -29,31 +34,20 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Generate iOS build configuration
-        run: |
-          python3 tool/setup.py
-          flutter pub get
-          flutter build ios --release --config-only
+      - name: Generate platform files
+        run: python3 tool/setup.py
 
-      - name: Install CocoaPods dependencies
-        run: pod install --project-directory=ios
+      - name: Install Flutter dependencies
+        run: flutter pub get
 
       - name: Run tests
         run: flutter test
 
-      - name: Build unsigned iOS device app
-        run: |
-          xcodebuild \
-            -workspace ios/Runner.xcworkspace \
-            -scheme Runner \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY='' \
-            build
-          test -d build/ios/iphoneos/Runner.app
+      - name: Build unsigned iOS app
+        run: flutter build ios --release --no-codesign
+
+      - name: Verify build output
+        run: test -d build/ios/iphoneos/Runner.app
 
       - name: Upload unsigned iOS app
         uses: actions/upload-artifact@v4
