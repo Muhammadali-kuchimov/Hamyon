@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   ios:
-    name: Build Hamyon for iOS
+    name: Build Hamyon for iOS (unsigned)
     runs-on: macos-15
     timeout-minutes: 45
 
@@ -29,19 +29,33 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Set up project files
-        run: python3 tool/setup.py
+      - name: Generate iOS build configuration
+        run: |
+          python3 tool/setup.py
+          flutter pub get
+          flutter build ios --release --config-only
 
-      - name: Install Flutter dependencies
-        run: flutter pub get
+      - name: Install CocoaPods dependencies
+        run: pod install --project-directory=ios
 
       - name: Run tests
         run: flutter test
 
-      - name: Build iOS (unsigned)
-        run: flutter build ios --release --no-codesign
+      - name: Build unsigned iOS device app
+        run: |
+          xcodebuild \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY='' \
+            build
+          test -d build/ios/iphoneos/Runner.app
 
-      - name: Upload iOS app artifact
+      - name: Upload unsigned iOS app
         uses: actions/upload-artifact@v4
         with:
           name: hamyon-ios-app-unsigned
