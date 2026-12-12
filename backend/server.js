@@ -8,6 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { parse } = require("./parser");
+const { verifySubscription } = require("./subscriptions");
 
 const PORT = parseInt(process.env.PORT || "8080", 10);
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
@@ -121,6 +122,7 @@ const server = http.createServer(async (req, res) => {
 
     if (url.pathname === "/sync") return send(res, 200, sync(token, body));
     if (url.pathname === "/ai/parse") return send(res, 200, parse(String(body.text || ""), body.now ? new Date(body.now) : new Date()));
+    if (url.pathname === "/subscription/verify") { const r = await verifySubscription(body); return send(res, r.status, r.body); }
     if (url.pathname === "/ai/receipt") { const [code, obj] = await receipt(body); return send(res, code, obj); }
     return send(res, 404, { error: "not_found" });
   } catch (e) {

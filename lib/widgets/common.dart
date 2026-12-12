@@ -268,7 +268,7 @@ List<Widget> groupByDay<T>(List<T> items, DateTime Function(T) dateOf, Widget Fu
   var bucket = <T>[];
   void flush() {
     if (cur == null) return;
-    final d = cur!;
+    final d = cur;
     out.add(header?.call(d, bucket) ??
         Padding(padding: const EdgeInsets.fromLTRB(4, 18, 4, 4), child: Text(fmtDayLabel(d), style: const TextStyle(fontWeight: FontWeight.w700))));
     out.addAll(bucket.map(build));
@@ -276,7 +276,7 @@ List<Widget> groupByDay<T>(List<T> items, DateTime Function(T) dateOf, Widget Fu
 
   for (final it in items) {
     final d = dateOf(it);
-    if (cur == null || !sameDay(cur!, d)) {
+    if (cur == null || !sameDay(cur, d)) {
       flush();
       cur = d;
       bucket = [];
