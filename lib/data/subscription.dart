@@ -26,9 +26,6 @@ class Subscription {
         (trialEndsAt != null && trialEndsAt!.isAfter(now));
   }
 
-  bool get isTrialActive =>
-      trialEndsAt != null && trialEndsAt!.isAfter(DateTime.now());
-
   int get daysRemaining {
     final end =
         trialEndsAt?.isAfter(DateTime.now()) == true ? trialEndsAt : expiresAt;
