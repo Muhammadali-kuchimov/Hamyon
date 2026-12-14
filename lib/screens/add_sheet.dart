@@ -290,7 +290,7 @@ class _AddSheetState extends State<_AddSheet> {
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            childAspectRatio: 1.25,
+            childAspectRatio: 1.1,
             children: [
               for (final m in manual)
                 AppCard(
@@ -301,7 +301,7 @@ class _AddSheetState extends State<_AddSheet> {
                     children: [
                       Bubble(icon: m.$3, color: m.$4, size: 38),
                       Gap.xs,
-                      Text(m.$2, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Text(m.$2, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                     ],
                   ),
                 ),
