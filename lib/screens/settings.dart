@@ -239,7 +239,7 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
     final v = c.text;
-    c.dispose();
+    disposeLater(c);
     if (ok == true) onSave(v);
   }
 }

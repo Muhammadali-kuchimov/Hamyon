@@ -252,7 +252,7 @@ Future<void> openRepay(BuildContext context, Debt d, {double? amount}) async {
     ]),
   );
   final v = parseAmountInput(c.text);
-  c.dispose();
+  disposeLater(c);
   if (ok == true && v != null && v > 0 && context.mounted) {
     await context.read<Store>().repayDebt(d, v);
   }
@@ -429,7 +429,7 @@ Future<void> openGoalDeposit(BuildContext context, Goal g, {bool withdraw = fals
     ]),
   );
   final v = parseAmountInput(c.text);
-  c.dispose();
+  disposeLater(c);
   if (ok == true && v != null && v > 0) {
     g.saved = (g.saved + (withdraw ? -v : v)).clamp(0, double.infinity).toDouble();
     await store.save(g);
@@ -460,7 +460,7 @@ Future<void> openHabitForm(BuildContext context, {Habit? habit}) async {
     ),
   );
   final title = c.text.trim();
-  c.dispose();
+  disposeLater(c);
   if (ok == true && title.isNotEmpty && context.mounted) {
     h.title = title;
     await context.read<Store>().save(h);
@@ -506,7 +506,7 @@ Future<void> openEventForm(BuildContext context, {CalEvent? event, DateTime? day
     ),
   );
   final title = c.text.trim();
-  c.dispose();
+  disposeLater(c);
   if (ok == true && title.isNotEmpty && context.mounted) {
     e.title = title;
     await context.read<Store>().save(e);
@@ -562,7 +562,7 @@ Future<void> openCategoryForm(BuildContext context, {TxnCategory? category, TxnT
     cat.monthlyLimit = parseAmountInput(limit.text) ?? 0;
     await store.save(cat);
   }
-  name.dispose();
-  emoji.dispose();
-  limit.dispose();
+  disposeLater(name);
+  disposeLater(emoji);
+  disposeLater(limit);
 }

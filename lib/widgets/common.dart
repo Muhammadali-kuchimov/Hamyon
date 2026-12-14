@@ -39,6 +39,11 @@ Future<bool> confirm(BuildContext context, String title, {String? body, String o
   return r ?? false;
 }
 
+/// Sheet yopilgach ham uning yopilish animatsiyasi va klaviatura yopilishi bir necha
+/// kadr davom etadi; shu paytda TextField controller'ni hali ishlatadi. Shuning uchun
+/// funksiya ichida yaratilgan controller'larni darhol emas, animatsiyadan keyin yo'q qilamiz.
+void disposeLater(ChangeNotifier c) => Future.delayed(const Duration(seconds: 1), c.dispose);
+
 /// Pastdan chiquvchi forma uchun umumiy o'ram.
 Future<T?> showSheet<T>(BuildContext context, Widget child) => showModalBottomSheet<T>(
       context: context,

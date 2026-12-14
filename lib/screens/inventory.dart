@@ -272,7 +272,7 @@ Future<void> openProductForm(BuildContext context, {Product? product}) async {
     await store.save(p);
   }
   for (final c in [name, unit, buy, sell, minQ, qty]) {
-    c.dispose();
+    disposeLater(c);
   }
 }
 
@@ -336,9 +336,9 @@ Future<void> openMoveForm(BuildContext context, Product p, StockKind kind) async
   final q = parseAmountInput(qty.text) ?? 0;
   final pr = parseAmountInput(price.text) ?? 0;
   final cust = customer.text.trim();
-  qty.dispose();
-  price.dispose();
-  customer.dispose();
+  disposeLater(qty);
+  disposeLater(price);
+  disposeLater(customer);
   if (ok == true && q > 0) {
     await store.addStockMove(
       StockMove(productId: p.id, type: kind, qty: q, price: pr, customer: cust),
