@@ -8,6 +8,7 @@ import '../core/theme.dart';
 import '../data/models.dart';
 import '../state/store.dart';
 import '../widgets/common.dart';
+import 'accounts.dart';
 import 'forms.dart';
 import 'inventory.dart';
 
@@ -15,7 +16,7 @@ import 'inventory.dart';
 class AddAction {
   final ParseResult? parsed;
   final String source;
-  final String? manual; // expense | income | debt | task | event | stock
+  final String? manual; // expense | income | transfer | debt | task | event | stock
   final Map<String, dynamic>? receipt;
   const AddAction({this.parsed, this.source = 'text', this.manual, this.receipt});
 }
@@ -42,6 +43,8 @@ Future<void> handleAddAction(BuildContext context, AddAction a) async {
         return openTxnForm(context);
       case 'income':
         return openTxnForm(context, type: TxnType.income);
+      case 'transfer':
+        return openTransferForm(context);
       case 'debt':
         return openDebtForm(context);
       case 'task':
@@ -211,6 +214,7 @@ class _AddSheetState extends State<_AddSheet> {
     final manual = [
       ('expense', 'Xarajat', Icons.north_east_rounded, AppColors.expense),
       ('income', 'Daromad', Icons.south_west_rounded, AppColors.income),
+      ('transfer', "O'tkazma", Icons.compare_arrows_rounded, AppColors.goal),
       ('debt', 'Qarz', Icons.swap_horiz_rounded, AppColors.debt),
       ('task', 'Vazifa', Icons.alarm_rounded, AppColors.task),
       ('event', 'Tadbir', Icons.event_rounded, AppColors.goal),

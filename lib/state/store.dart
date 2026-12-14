@@ -170,6 +170,7 @@ class Store extends ChangeNotifier {
         await save(c, notify: false);
       }
     }
+    await _ensureCashAccount();
     ready = true;
     notifyListeners();
     _scheduleSync(immediate: true);
@@ -222,6 +223,39 @@ class Store extends ChangeNotifier {
   List<StockMove> get stockMoves => _list('stock', StockMove.fromMap)
     ..sort((a, b) => b.date.compareTo(a.date));
   List<CalEvent> get events => _list('event', CalEvent.fromMap);
+  List<Account> get accounts => _list('account', Account.fromMap)
+    ..sort((a, b) => a.order != b.order ? a.order.compareTo(b.order) : a.name.compareTo(b.name));
+  List<Account> get activeAccounts => accounts.where((a) => !a.archived).toList();
+  List<Transfer> get transfers =>
+      _list('transfer', Transfer.fromMap)..sort((a, b) => b.date.compareTo(a.date));
+
+  /// Hisob topilmasa (masalan, o'chirilgan) — asosiy naqd hisob.
+  Account accountOf(String id) {
+    final key = _resolveAcc(id);
+    final m = _data['account']?[key];
+    if (m != null) return Account.fromMap(key, m);
+    return Account(id: Account.cashId, name: 'Naqd pul', emoji: '💵', currency: currency, color: 0xFF34D399);
+  }
+
+  /// Yozuv qaysi hisobga tegishli (eski yozuvlar — naqd hisobga).
+  String accountIdOf(Txn t) => _resolveAcc(t.accountId);
+
+  /// Yangi yozuv uchun oxirgi tanlangan hisob.
+  String get lastAccountId {
+    final id = _prefs.getString('lastAccount') ?? Account.cashId;
+    final m = _data['account']?[id];
+    if (m == null || m['archived'] == true) return Account.cashId;
+    return id;
+  }
+
+  set lastAccountId(String id) => _prefs.setString('lastAccount', id);
+
+  Future<void> _ensureCashAccount() async {
+    if (_data['account']?[Account.cashId] != null) return;
+    await save(
+        Account(id: Account.cashId, name: 'Naqd pul', emoji: '💵', currency: currency, color: 0xFF34D399),
+        notify: false);
+  }
 
   TxnCategory categoryOf(String id) {
     final m = _data['category']?[id];
@@ -238,11 +272,36 @@ class Store extends ChangeNotifier {
       categories.where((c) => c.type == t).toList();
 
   // ───────────── Hisob-kitob ─────────────
-  double toMain(double amount, String cur) {
-    if (cur == currency) return amount;
+  double toMain(double amount, String cur) => convert(amount, cur, currency);
+
+  /// Bir valyutadan boshqasiga (sozlamalardagi kurs bo'yicha).
+  double convert(double amount, String from, String to) {
+    if (from == to) return amount;
     final r = rates;
-    return amount * (r[cur] ?? 1) / (r[currency] ?? 1);
+    return amount * (r[from] ?? 1) / (r[to] ?? 1);
   }
+
+  /// Hisob qoldig'i — hisobning o'z valyutasida.
+  double accountBalance(Account a) {
+    var b = a.initialBalance;
+    for (final t in txns) {
+      if (accountIdOf(t) != a.id) continue;
+      final v = convert(t.amount, t.currency, a.currency);
+      b += t.isIncome ? v : -v;
+    }
+    for (final tr in transfers) {
+      if (_resolveAcc(tr.fromId) == a.id) b -= tr.amount;
+      if (_resolveAcc(tr.toId) == a.id) b += tr.toAmount;
+    }
+    return b;
+  }
+
+  String _resolveAcc(String id) =>
+      id.isEmpty || _data['account']?[id] == null ? Account.cashId : id;
+
+  /// Barcha hisoblardagi pul — asosiy valyutada.
+  double get totalBalance =>
+      accounts.fold(0.0, (s, a) => s + toMain(accountBalance(a), a.currency));
 
   bool _inMonth(int ms, DateTime month) {
     final d = DateTime.fromMillisecondsSinceEpoch(ms);
@@ -275,6 +334,54 @@ class Store extends ChangeNotifier {
     }
     return m;
   }
+
+  // ───────────── O'tkazmalar ─────────────
+  /// O'tkazmani saqlaydi. Komissiya bo'lsa, uni yuboruvchi hisobdan xarajat sifatida yozadi.
+  Future<void> saveTransfer(Transfer tr) async {
+    final from = accountOf(tr.fromId);
+    final to = accountOf(tr.toId);
+    if (tr.fee > 0) {
+      final fee = Txn(
+        id: tr.feeTxnId.isEmpty ? null : tr.feeTxnId,
+        type: TxnType.expense,
+        amount: tr.fee,
+        currency: from.currency,
+        categoryId: 'other',
+        note: "O'tkazma komissiyasi: ${from.name} → ${to.name}",
+        date: tr.date,
+        source: 'transfer',
+        accountId: from.id,
+      );
+      tr.feeTxnId = fee.id;
+      await save(fee, notify: false);
+    } else if (tr.feeTxnId.isNotEmpty) {
+      final m = _data['txn']?[tr.feeTxnId];
+      if (m != null) await remove(Txn.fromMap(tr.feeTxnId, m));
+      tr.feeTxnId = '';
+    }
+    await save(tr);
+  }
+
+  Future<void> removeTransfer(Transfer tr) async {
+    if (tr.feeTxnId.isNotEmpty) {
+      final m = _data['txn']?[tr.feeTxnId];
+      if (m != null) await remove(Txn.fromMap(tr.feeTxnId, m));
+    }
+    await remove(tr);
+  }
+
+  /// Komissiya yozuvi qaysi o'tkazmaga tegishli.
+  Transfer? transferOf(String txnId) {
+    for (final tr in transfers) {
+      if (tr.feeTxnId == txnId) return tr;
+    }
+    return null;
+  }
+
+  /// Hisobda yozuv yoki o'tkazma bormi (bo'lsa — o'chirish o'rniga arxivlanadi).
+  bool accountInUse(Account a) =>
+      txns.any((t) => accountIdOf(t) == a.id) ||
+      transfers.any((t) => _resolveAcc(t.fromId) == a.id || _resolveAcc(t.toId) == a.id);
 
   // ───────────── Domen amallari ─────────────
   Future<void> repayDebt(Debt d, double amount) async {
@@ -480,6 +587,7 @@ class Store extends ChangeNotifier {
     for (final c in defaultCategories()) {
       await save(c, notify: false);
     }
+    await _ensureCashAccount();
     notifyListeners();
   }
 }

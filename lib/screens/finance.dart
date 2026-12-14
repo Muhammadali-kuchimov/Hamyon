@@ -9,6 +9,7 @@ import '../core/theme.dart';
 import '../data/models.dart';
 import '../state/store.dart';
 import '../widgets/common.dart';
+import 'accounts.dart';
 import 'categories.dart';
 import 'forms.dart';
 
@@ -78,11 +79,18 @@ class _FinanceScreenState extends State<FinanceScreen> {
                   icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded),
                 ),
                 IconButton(
+                  tooltip: "Hisoblar va o'tkazmalar",
+                  onPressed: () => push(context, const AccountsScreen()),
+                  icon: const Icon(Icons.account_balance_rounded),
+                ),
+                IconButton(
                   tooltip: 'Toifalar va byudjet',
                   onPressed: () => push(context, const CategoriesScreen()),
                   icon: const Icon(Icons.tune_rounded),
                 ),
               ]),
+              Gap.s,
+              const AccountsStrip(),
               Gap.s,
               Row(children: [
                 IconButton.filledTonal(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left_rounded)),
