@@ -1,9 +1,8 @@
-import 'dart:ui';
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../widgets/glass.dart';
 import 'add_sheet.dart';
 import 'finance.dart';
 import 'home.dart';
@@ -52,15 +51,11 @@ class _ShellState extends State<Shell> {
               HapticFeedback.lightImpact();
               showAddSheet(context);
             },
-            child: Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: cs.primary,
-                shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: cs.primary.withValues(alpha: 0.35), blurRadius: 18, offset: const Offset(0, 6))],
-              ),
-              child: const Icon(CupertinoIcons.add, size: 28, color: Colors.white),
+            child: Glass(
+              blur: true,
+              tint: cs.primary,
+              radius: BorderRadius.circular(32),
+              child: const SizedBox(width: 64, height: 64, child: Icon(CupertinoIcons.add, size: 28, color: Colors.white)),
             ),
           ),
         ]),
@@ -106,28 +101,6 @@ class _Glass extends StatelessWidget {
   const _Glass({required this.child});
 
   @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      height: 64,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(32),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? 0.4 : 0.10), blurRadius: 24, offset: const Offset(0, 8))],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(32),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: dark ? const Color(0xFF1C1C1E).withValues(alpha: 0.72) : Colors.white.withValues(alpha: 0.72),
-              borderRadius: BorderRadius.circular(32),
-              border: Border.all(color: dark ? Colors.white.withValues(alpha: 0.10) : Colors.black.withValues(alpha: 0.06), width: 0.5),
-            ),
-            child: child,
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      Glass(blur: true, radius: BorderRadius.circular(32), strength: 1.3, child: SizedBox(height: 64, child: child));
 }

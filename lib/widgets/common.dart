@@ -7,6 +7,9 @@ import '../core/format.dart';
 import '../core/theme.dart';
 import '../data/models.dart';
 import '../state/store.dart';
+import 'glass.dart';
+
+export 'glass.dart';
 
 Future<T?> push<T>(BuildContext context, Widget page) =>
     Navigator.of(context).push<T>(CupertinoPageRoute(builder: (_) => page));
@@ -62,24 +65,23 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final r = BorderRadius.circular(gradient == null ? 16 : 22);
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        decoration: BoxDecoration(
-          color: gradient == null ? (color ?? cs.surface) : null,
-          gradient: gradient,
-          borderRadius: r,
-        ),
-        child: InkWell(
-          borderRadius: r,
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: Padding(padding: padding, child: child),
-        ),
+    final r = BorderRadius.circular(22);
+    final content = Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: r,
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: Padding(padding: padding, child: child),
       ),
     );
+    if (gradient != null) {
+      return DecoratedBox(decoration: BoxDecoration(gradient: gradient, borderRadius: r), child: content);
+    }
+    if (color != null) {
+      return Glass(radius: r, child: DecoratedBox(decoration: BoxDecoration(color: color, borderRadius: r), child: content));
+    }
+    return Glass(radius: r, child: content);
   }
 }
 
@@ -131,20 +133,27 @@ class SectionTitle extends StatelessWidget {
 
 class EmptyState extends StatelessWidget {
   final String emoji;
+  final IconData? icon;
   final String title;
   final String? subtitle;
   final String? action;
   final VoidCallback? onAction;
-  const EmptyState({super.key, required this.emoji, required this.title, this.subtitle, this.action, this.onAction});
+  const EmptyState({super.key, required this.emoji, this.icon, required this.title, this.subtitle, this.action, this.onAction});
 
   @override
   Widget build(BuildContext context) {
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    final cs = Theme.of(context).colorScheme;
+    final muted = cs.onSurfaceVariant;
+    final glyph = icon ?? _emptyIcons[emoji] ?? CupertinoIcons.sparkles;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
+      padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 24),
       child: Column(
         children: [
-          Text(emoji, style: const TextStyle(fontSize: 52)),
+          Glass(
+            radius: BorderRadius.circular(40),
+            tint: cs.primary,
+            child: SizedBox(width: 80, height: 80, child: Icon(glyph, size: 38, color: Colors.white)),
+          ),
           Gap.m,
           Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
           if (subtitle != null) ...[
@@ -244,7 +253,7 @@ class TxnTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
         child: Row(
           children: [
-            Bubble(emoji: c.emoji, color: Color(c.color)),
+            CategoryIcon(c),
             Gap.s,
             Expanded(
               child: Column(
@@ -307,7 +316,7 @@ class SegmentTabs extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
-          color: dark ? const Color(0xFF1C1C1E) : const Color(0xFFE3E3E8), borderRadius: BorderRadius.circular(10)),
+          color: dark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(12)),
       child: Row(
         children: [
           for (var i = 0; i < labels.length; i++)
@@ -401,8 +410,9 @@ class PickTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Material(
-      color: cs.surfaceContainerHighest,
+      color: dark ? Colors.white.withValues(alpha: 0.08) : Colors.white.withValues(alpha: 0.75),
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -455,10 +465,10 @@ class GroupedSection extends StatelessWidget {
     final muted = TextStyle(color: cs.onSurfaceVariant, fontSize: 13, letterSpacing: -0.1);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (header != null) Padding(padding: const EdgeInsets.fromLTRB(16, 22, 16, 7), child: Text(header!.toUpperCase(), style: muted)),
-      ClipRRect(
-        borderRadius: BorderRadius.circular(14),
+      Glass(
+        radius: BorderRadius.circular(20),
         child: Material(
-          color: cs.surface,
+          type: MaterialType.transparency,
           child: Column(children: [
             for (var i = 0; i < children.length; i++) ...[
               children[i],
@@ -540,3 +550,14 @@ Future<T?> pickOption<T>(BuildContext context, String title, List<(T, String)> o
     ),
   );
 }
+
+const Map<String, IconData> _emptyIcons = {
+  '🤝': CupertinoIcons.person_2_fill,
+  '🗂️': CupertinoIcons.tray_fill,
+  '🎯': CupertinoIcons.scope,
+  '✨': CupertinoIcons.wand_stars,
+  '📦': CupertinoIcons.cube_box_fill,
+  '✅': CupertinoIcons.checkmark_seal_fill,
+  '🔥': CupertinoIcons.flame_fill,
+  '📅': CupertinoIcons.calendar,
+};

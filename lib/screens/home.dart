@@ -75,13 +75,18 @@ class HomeScreen extends StatelessWidget {
             onTap: () => showAddSheet(context),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(children: [
-              IconTile(icon: CupertinoIcons.mic_fill, color: cs.primary, size: 40),
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(gradient: AppColors.cardGradient, borderRadius: BorderRadius.circular(12)),
+                child: const Icon(CupertinoIcons.waveform, color: Colors.white, size: 22),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text("Gapirib qo'shing", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16, letterSpacing: -0.3)),
+                  const Text('Ovoz bilan yozing', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16, letterSpacing: -0.3)),
                   const SizedBox(height: 1),
-                  Text('«Tushlik 45 ming» — qolganini o\'zim to\'ldiraman', style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
+                  Text('«Kofe 25 ming» deng — summa va toifa tayyor', style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
                 ]),
               ),
               Icon(CupertinoIcons.sparkles, color: cs.primary, size: 22),
@@ -150,8 +155,8 @@ class HomeScreen extends StatelessWidget {
               child: Column(children: [
                 for (final c in budgets) ...[
                   Row(children: [
-                    Text(c.emoji),
-                    Gap.xs,
+                    CategoryIcon(c, size: 26),
+                    const SizedBox(width: 10),
                     Expanded(child: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600))),
                     Text('${fmtCompact(spent[c.id] ?? 0)} / ${fmtCompact(c.monthlyLimit)}',
                         style: TextStyle(color: (spent[c.id] ?? 0) > c.monthlyLimit ? AppColors.expense : cs.onSurfaceVariant, fontSize: 13)),
@@ -161,7 +166,7 @@ class HomeScreen extends StatelessWidget {
                     value: (spent[c.id] ?? 0) / c.monthlyLimit,
                     color: (spent[c.id] ?? 0) > c.monthlyLimit
                         ? AppColors.expense
-                        : ((spent[c.id] ?? 0) > c.monthlyLimit * 0.8 ? AppColors.debt : Color(c.color)),
+                        : ((spent[c.id] ?? 0) > c.monthlyLimit * 0.8 ? AppColors.debt : Color(c.tone)),
                   ),
                   if (c != budgets.last) Gap.m,
                 ],
@@ -242,13 +247,15 @@ class _CircleButton extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(left: 6, bottom: 4),
-      child: Material(
-        color: cs.surface,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: SizedBox(width: 40, height: 40, child: Icon(icon, size: 22, color: cs.onSurface)),
+      child: Glass(
+        radius: BorderRadius.circular(22),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox(width: 44, height: 44, child: Icon(icon, size: 22, color: cs.onSurface)),
+          ),
         ),
       ),
     );
@@ -280,6 +287,21 @@ class _BalanceCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         child: Stack(children: [
           const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: AppColors.cardGradient))),
+          // shisha yaltirog'i: yuqori chap burchakdan diagonal nur
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Colors.white.withValues(alpha: 0.22), Colors.white.withValues(alpha: 0.0), Colors.white.withValues(alpha: 0.06)],
+                  stops: const [0, 0.45, 1],
+                ),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.28), width: 1),
+              ),
+            ),
+          ),
           // yumshoq yorug'lik dog'i
           Positioned(
             right: -60,

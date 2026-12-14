@@ -87,7 +87,7 @@ class _TasksTabState extends State<_TasksTab> {
       return EmptyState(
         emoji: '✅',
         title: "Vazifalar yo'q",
-        subtitle: '«Ertaga soat 3 da bankka borish» deb ayting — vaqtida eslataman',
+        subtitle: '«Ertaga soat 9 da dorixonaga borish» deng — o\'z vaqtida eslatamiz',
         action: "Vazifa qo'shish",
         onAction: () => openTaskForm(context),
       );
@@ -271,7 +271,11 @@ class _CalendarTabState extends State<_CalendarTab> {
             child: AppCard(
               onTap: () => openEventForm(context, event: e),
               child: Row(children: [
-                Bubble(emoji: switch (e.type) { EventKind.birthday => '🎂', EventKind.meeting => '🤝', EventKind.event => '📅' }, color: AppColors.goal),
+                IconTile(
+                  icon: switch (e.type) { EventKind.birthday => CupertinoIcons.gift_fill, EventKind.meeting => CupertinoIcons.person_2_fill, EventKind.event => CupertinoIcons.calendar },
+                  color: switch (e.type) { EventKind.birthday => AppColors.habit, EventKind.meeting => AppColors.task, EventKind.event => AppColors.expense },
+                  size: 42,
+                ),
                 Gap.s,
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -130,7 +130,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: InputChip(
-                      label: Text('${store.categoryOf(_category!).emoji} ${store.categoryOf(_category!).name}'),
+                      avatar: CategoryIcon(store.categoryOf(_category!), size: 22),
+                      label: Text(store.categoryOf(_category!).name),
                       onDeleted: () => setState(() => _category = null),
                     ),
                   ),
@@ -222,7 +223,7 @@ class _CategoryChart extends StatelessWidget {
                   for (final e in entries)
                     PieChartSectionData(
                       value: e.value,
-                      color: Color(store.categoryOf(e.key).color),
+                      color: Color(store.categoryOf(e.key).tone),
                       radius: selected == e.key ? 24 : 18,
                       showTitle: false,
                     ),
@@ -244,7 +245,7 @@ class _CategoryChart extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(children: [
-                      Container(width: 10, height: 10, decoration: BoxDecoration(color: Color(store.categoryOf(e.key).color), shape: BoxShape.circle)),
+                      Container(width: 10, height: 10, decoration: BoxDecoration(color: Color(store.categoryOf(e.key).tone), shape: BoxShape.circle)),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(store.categoryOf(e.key).name,

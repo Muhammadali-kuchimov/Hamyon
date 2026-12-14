@@ -50,7 +50,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 onTap: () => openCategoryForm(context, category: c),
                 child: Column(children: [
                   Row(children: [
-                    Bubble(emoji: c.emoji, color: Color(c.color)),
+                    CategoryIcon(c),
                     Gap.s,
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -69,7 +69,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     Gap.s,
                     Bar(
                       value: (spent[c.id] ?? 0) / c.monthlyLimit,
-                      color: (spent[c.id] ?? 0) > c.monthlyLimit ? AppColors.expense : Color(c.color),
+                      color: (spent[c.id] ?? 0) > c.monthlyLimit ? AppColors.expense : Color(c.tone),
                     ),
                   ],
                 ]),

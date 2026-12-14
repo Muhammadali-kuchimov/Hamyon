@@ -63,7 +63,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
             EmptyState(
               emoji: '🤝',
               title: _tab == 2 ? "Yopilgan qarz yo'q" : "Qarz yo'q",
-              subtitle: _tab == 2 ? null : '«Akmalga 500 ming berdim» deb ayting yoki qo\'lda qo\'shing',
+              subtitle: _tab == 2 ? null : '«Sardordan 1 million qarz oldim» deng yoki qo\'lda kiriting',
             ),
           for (final d in list)
             Padding(

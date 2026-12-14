@@ -107,7 +107,7 @@ Future<void> handleAddAction(BuildContext context, AddAction a) async {
     case ParsedKind.task:
       return openTaskForm(context, title: r.title, dueAt: r.dueAt, amount: r.amount);
     case ParsedKind.unknown:
-      toast(context, 'Tushunmadim. Masalan: «Taksi 15 ming» yoki «Ertaga soat 3 da bankka borish»');
+      toast(context, 'Tushunmadim. Masalan: «Kofe 25 ming» yoki «Ertaga soat 9 da dorixonaga borish»');
   }
 }
 
@@ -249,7 +249,7 @@ class _AddSheetState extends State<_AddSheet> {
           ),
           Gap.s,
           Text(
-            _listening ? (_words.isEmpty ? 'Eshityapman…' : '«$_words»') : 'Bosing va gapiring',
+            _listening ? (_words.isEmpty ? 'Eshityapman…' : '«$_words»') : 'Bosing va ayting',
             textAlign: TextAlign.center,
             style: TextStyle(fontWeight: FontWeight.w600, color: _listening ? cs.onSurface : cs.onSurfaceVariant),
           ),
@@ -259,7 +259,7 @@ class _AddSheetState extends State<_AddSheet> {
             textInputAction: TextInputAction.send,
             onSubmitted: (s) => _submitText(s, 'text'),
             decoration: InputDecoration(
-              hintText: 'Yoki yozing: «Tushlik 45 ming»',
+              hintText: 'Yoki yozing: «Benzin 200 ming»',
               suffixIcon: IconButton(icon: const Icon(CupertinoIcons.arrow_up), onPressed: () => _submitText(_text.text, 'text')),
             ),
           ),
@@ -299,7 +299,7 @@ class _AddSheetState extends State<_AddSheet> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Bubble(icon: m.$3, color: m.$4, size: 38),
+                      IconTile(icon: m.$3, color: m.$4, size: 38),
                       Gap.xs,
                       Text(m.$2, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                     ],
@@ -308,24 +308,29 @@ class _AddSheetState extends State<_AddSheet> {
             ],
           ),
           Gap.m,
-          Container(
+          Glass(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: cs.outline),
-            ),
+            radius: BorderRadius.circular(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Masalan:', style: TextStyle(color: cs.onSurfaceVariant, fontWeight: FontWeight.w700)),
+                Text('SHUNDAY AYTING', style: TextStyle(color: cs.onSurfaceVariant, fontWeight: FontWeight.w600, fontSize: 12, letterSpacing: 0.4)),
                 Gap.xs,
                 for (final ex in const [
-                  '🚕 «Taksi 15 ming»',
-                  '💼 «Oylik 8 million»',
-                  '🤝 «Akmalga 500 ming berdim»',
-                  '⏰ «Ertaga soat 3 da bankka borish»',
+                  (CupertinoIcons.cart_fill, Color(0xFFFF9500), '«Kofe 25 ming»'),
+                  (CupertinoIcons.car_fill, Color(0xFF007AFF), '«Benzin 200 ming»'),
+                  (CupertinoIcons.gift_fill, Color(0xFF34C759), '«Bonus 2 million oldim»'),
+                  (CupertinoIcons.person_2_fill, Color(0xFFFF9500), '«Sardordan 1 million qarz oldim»'),
+                  (CupertinoIcons.alarm_fill, Color(0xFF5856D6), '«Ertaga soat 9 da dorixonaga borish»'),
                 ])
-                  Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text(ex)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(children: [
+                      IconTile(icon: ex.$1, color: ex.$2, size: 26),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(ex.$3, style: const TextStyle(fontSize: 15))),
+                    ]),
+                  ),
               ],
             ),
           ),

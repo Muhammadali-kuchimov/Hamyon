@@ -2,6 +2,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../widgets/glass.dart';
+
 /// Semantik ranglar — Apple (iOS) tizim ranglari asosida.
 class AppColors {
   static const accent = Color(0xFF007AFF); // iOS systemBlue
@@ -48,7 +50,6 @@ class AppScrollBehavior extends MaterialScrollBehavior {
 ThemeData buildTheme(Brightness b) {
   final dark = b == Brightness.dark;
   // iOS systemGroupedBackground / secondarySystemGroupedBackground / tertiary
-  final bg = dark ? const Color(0xFF000000) : const Color(0xFFF2F2F7);
   final surface = dark ? const Color(0xFF1C1C1E) : Colors.white;
   final surfaceHigh = dark ? const Color(0xFF2C2C2E) : const Color(0xFFEEEEF0);
   final outline = dark ? const Color(0xFF38383A) : const Color(0xFFD8D8DC);
@@ -96,13 +97,14 @@ ThemeData buildTheme(Brightness b) {
       x?.copyWith(fontSize: size, fontWeight: w, letterSpacing: ls, color: text, fontFamily: font);
 
   return base.copyWith(
-    scaffoldBackgroundColor: bg,
+    // Fon har bir sahifada AppBackdrop orqali chiziladi (rangli "shisha" foni).
+    scaffoldBackgroundColor: Colors.transparent,
     splashFactory: NoSplash.splashFactory,
     highlightColor: text.withValues(alpha: 0.05),
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-      TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.android: GlassPageTransitionsBuilder(),
+      TargetPlatform.iOS: GlassPageTransitionsBuilder(),
+      TargetPlatform.macOS: GlassPageTransitionsBuilder(),
     }),
     cupertinoOverrideTheme: CupertinoThemeData(brightness: b, primaryColor: primary),
     textTheme: t.apply(bodyColor: text, displayColor: text).copyWith(
@@ -120,7 +122,7 @@ ThemeData buildTheme(Brightness b) {
         ),
     iconTheme: IconThemeData(color: primary),
     appBarTheme: AppBarTheme(
-      backgroundColor: bg,
+      backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       elevation: 0,
@@ -136,10 +138,11 @@ ThemeData buildTheme(Brightness b) {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
-    dividerTheme: DividerThemeData(color: outline, thickness: 0.5, space: 0.5),
+    dividerTheme: DividerThemeData(
+        color: dark ? Colors.white.withValues(alpha: 0.12) : Colors.black.withValues(alpha: 0.10), thickness: 0.5, space: 0.5),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: surfaceHigh,
+      fillColor: dark ? Colors.white.withValues(alpha: 0.08) : Colors.white.withValues(alpha: 0.75),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: primary, width: 1.2)),
@@ -198,7 +201,7 @@ ThemeData buildTheme(Brightness b) {
     radioTheme: RadioThemeData(fillColor: WidgetStatePropertyAll(primary)),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: primary, linearTrackColor: surfaceHigh),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: dark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7),
+      backgroundColor: dark ? const Color(0xFF1C1C1E).withValues(alpha: 0.94) : const Color(0xFFF7F7FA).withValues(alpha: 0.95),
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
       dragHandleColor: muted.withValues(alpha: 0.5),

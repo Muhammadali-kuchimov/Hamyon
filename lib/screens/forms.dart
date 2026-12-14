@@ -118,7 +118,7 @@ class _TxnFormState extends State<TxnForm> {
           children: [
             for (final c in cats)
               ChoiceChip(
-                avatar: Text(c.emoji),
+                avatar: CategoryIcon(c, size: 22),
                 label: Text(c.name),
                 selected: t.categoryId == c.id,
                 onSelected: (_) => setState(() => t.categoryId = c.id),
@@ -308,7 +308,7 @@ class _TaskFormState extends State<TaskForm> {
           controller: _title,
           autofocus: widget.isNew && t.title.isEmpty,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(hintText: 'Masalan: Bankka borish'),
+          decoration: const InputDecoration(hintText: 'Masalan: Dorixonaga borish'),
         ),
         Gap.m,
         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -398,7 +398,7 @@ class _GoalFormState extends State<GoalForm> {
           ChoiceChip(label: Text(e, style: const TextStyle(fontSize: 18)), selected: g.emoji == e, onSelected: (_) => setState(() => g.emoji = e)),
       ]),
       Gap.m,
-      TextField(controller: _title, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(hintText: "Masalan: To'y uchun")),
+      TextField(controller: _title, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(hintText: 'Masalan: Yangi noutbuk')),
       Gap.s,
       AmountField(controller: _target, currency: cur, hint: 'Kerakli summa'),
       Gap.s,
@@ -453,7 +453,7 @@ Future<void> openHabitForm(BuildContext context, {Habit? habit}) async {
             ChoiceChip(label: Text(e, style: const TextStyle(fontSize: 18)), selected: h.emoji == e, onSelected: (_) => setS(() => h.emoji = e)),
         ]),
         Gap.m,
-        TextField(controller: c, autofocus: habit == null, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(hintText: 'Masalan: 20 bet kitob o\'qish')),
+        TextField(controller: c, autofocus: habit == null, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(hintText: 'Masalan: Har kuni 10 000 qadam')),
         Gap.l,
         FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Saqlash')),
       ]),
