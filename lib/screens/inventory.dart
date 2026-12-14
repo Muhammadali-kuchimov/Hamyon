@@ -121,7 +121,7 @@ class ProductScreen extends StatelessWidget {
     for (final x in store.products) {
       if (x.id == productId) p = x;
     }
-    if (p == null) return const Scaffold(body: Center(child: Text("Mahsulot o'chirilgan")));
+    if (p == null) return Scaffold(appBar: AppBar(), body: const Center(child: Text("Mahsulot o'chirilgan")));
     final product = p;
     final moves = store.stockMoves.where((m) => m.productId == productId).toList();
     final cur = store.currency;
