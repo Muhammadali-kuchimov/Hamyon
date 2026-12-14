@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -209,12 +210,12 @@ class _AddSheetState extends State<_AddSheet> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final manual = [
-      ('expense', 'Xarajat', Icons.north_east_rounded, AppColors.expense),
-      ('income', 'Daromad', Icons.south_west_rounded, AppColors.income),
-      ('debt', 'Qarz', Icons.swap_horiz_rounded, AppColors.debt),
-      ('task', 'Vazifa', Icons.alarm_rounded, AppColors.task),
-      ('event', 'Tadbir', Icons.event_rounded, AppColors.goal),
-      ('stock', 'Ombor', Icons.inventory_2_rounded, AppColors.stock),
+      ('expense', 'Xarajat', CupertinoIcons.arrow_up_right, AppColors.expense),
+      ('income', 'Daromad', CupertinoIcons.arrow_down_left, AppColors.income),
+      ('debt', 'Qarz', CupertinoIcons.arrow_right_arrow_left, AppColors.debt),
+      ('task', 'Vazifa', CupertinoIcons.alarm, AppColors.task),
+      ('event', 'Tadbir', CupertinoIcons.calendar, AppColors.goal),
+      ('stock', 'Ombor', CupertinoIcons.cube_box_fill, AppColors.stock),
     ];
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
@@ -233,16 +234,16 @@ class _AddSheetState extends State<_AddSheet> {
                 height: _listening ? 132 : 112,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: _listening ? AppColors.expense : AppColors.accent,
+                  color: _listening ? AppColors.expense : cs.primary,
                   boxShadow: [
                     BoxShadow(
-                      color: (_listening ? AppColors.expense : AppColors.accent).withValues(alpha: 0.35),
+                      color: (_listening ? AppColors.expense : cs.primary).withValues(alpha: 0.35),
                       blurRadius: _listening ? 40 : 24,
                       spreadRadius: _listening ? 6 : 0,
                     ),
                   ],
                 ),
-                child: Icon(_listening ? Icons.stop_rounded : Icons.mic_rounded, size: 48, color: AppColors.onAccent),
+                child: Icon(_listening ? CupertinoIcons.stop_fill : CupertinoIcons.mic_fill, size: 48, color: AppColors.onAccent),
               ),
             ),
           ),
@@ -259,7 +260,7 @@ class _AddSheetState extends State<_AddSheet> {
             onSubmitted: (s) => _submitText(s, 'text'),
             decoration: InputDecoration(
               hintText: 'Yoki yozing: «Tushlik 45 ming»',
-              suffixIcon: IconButton(icon: const Icon(Icons.arrow_upward_rounded), onPressed: () => _submitText(_text.text, 'text')),
+              suffixIcon: IconButton(icon: const Icon(CupertinoIcons.arrow_up), onPressed: () => _submitText(_text.text, 'text')),
             ),
           ),
           Gap.s,
@@ -269,7 +270,7 @@ class _AddSheetState extends State<_AddSheet> {
                 onPressed: _busy ? null : () => _photo(ImageSource.camera),
                 icon: _busy
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.photo_camera_outlined),
+                    : const Icon(CupertinoIcons.camera),
                 label: Text(_busy ? "O'qilmoqda…" : 'Chek surati'),
               ),
             ),
@@ -277,7 +278,7 @@ class _AddSheetState extends State<_AddSheet> {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: _busy ? null : () => _photo(ImageSource.gallery),
-                icon: const Icon(Icons.photo_library_outlined),
+                icon: const Icon(CupertinoIcons.photo_on_rectangle),
                 label: const Text('Galereya'),
               ),
             ),

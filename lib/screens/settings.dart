@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -18,165 +19,172 @@ class SettingsScreen extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final muted = TextStyle(color: cs.onSurfaceVariant, fontSize: 13);
 
-    Widget group(List<Widget> children) => AppCard(padding: const EdgeInsets.symmetric(vertical: 4), child: Column(children: children));
+    final mutedC = cs.onSurfaceVariant;
+    Widget ic(IconData i, Color c) => IconTile(icon: i, color: c);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Sozlamalar')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 4, 18, 40),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
         children: [
-          group([
-            ListTile(
-              leading: CircleAvatar(
-                backgroundColor: AppColors.accent,
-                child: Text(store.name.isEmpty ? '🙂' : store.name[0].toUpperCase(),
-                    style: const TextStyle(color: AppColors.onAccent, fontWeight: FontWeight.w800)),
-              ),
-              title: Text(store.name.isEmpty ? 'Ismingiz' : store.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-              trailing: const Icon(Icons.edit_outlined),
+          GroupedSection(dividerIndent: 76, children: [
+            InkWell(
               onTap: () => _editText(context, 'Ism', store.name, (v) => store.name = v),
-            ),
-          ]),
-          group([
-            ListTile(
-              leading: const Icon(Icons.workspace_premium_outlined),
-              title: const Text('Hamyon Premium'),
-              subtitle: Text(store.isPremium ? 'Faol' : "Obuna yo'q", style: muted),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallScreen())),
-            ),
-          ]),
-          const SectionTitle("Ko'rinish"),
-          group([
-            ListTile(
-              leading: const Icon(Icons.payments_outlined),
-              title: const Text('Asosiy valyuta'),
-              trailing: DropdownButton<String>(
-                value: store.currency,
-                underline: const SizedBox.shrink(),
-                items: [for (final c in currencies) DropdownMenuItem(value: c, child: Text(c))],
-                onChanged: (v) => store.currency = v ?? store.currency,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.cardGradient),
+                    child: Text(store.name.isEmpty ? '🙂' : store.name[0].toUpperCase(),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 22)),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(store.name.isEmpty ? 'Ismingiz' : store.name,
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 20, letterSpacing: -0.4)),
+                      Text("Ismni o'zgartirish", style: muted),
+                    ]),
+                  ),
+                  Icon(CupertinoIcons.chevron_right, size: 16, color: mutedC.withValues(alpha: 0.55)),
+                ]),
               ),
             ),
-            ListTile(
-              leading: const Icon(Icons.contrast_rounded),
-              title: const Text('Mavzu'),
-              trailing: DropdownButton<ThemeMode>(
-                value: store.themeMode,
-                underline: const SizedBox.shrink(),
-                items: const [
-                  DropdownMenuItem(value: ThemeMode.dark, child: Text("Qorong'i")),
-                  DropdownMenuItem(value: ThemeMode.light, child: Text('Yorug')),
-                  DropdownMenuItem(value: ThemeMode.system, child: Text('Telefondagidek')),
-                ],
-                onChanged: (v) => store.themeMode = v ?? ThemeMode.dark,
-              ),
-            ),
-            SwitchListTile(
-              secondary: const Icon(Icons.visibility_off_outlined),
-              title: const Text('Balansni yashirish'),
-              value: store.hideBalance,
-              onChanged: (v) => store.hideBalance = v,
+          ]),
+          GroupedSection(header: ' ', children: [
+            GroupedTile(
+              leading: ic(CupertinoIcons.star_fill, const Color(0xFFFFB300)),
+              title: 'Hamyon Premium',
+              value: store.isPremium ? 'Faol' : "Yo'q",
+              onTap: () => push(context, const PaywallScreen()),
             ),
           ]),
-          const SectionTitle('Valyuta kurslari'),
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text("Boshqa valyutadagi yozuvlarni jamlash uchun. Taxminiy qiymatlar — o'zingiz yangilang.", style: muted),
+          GroupedSection(header: "Ko'rinish", children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  ic(CupertinoIcons.circle_lefthalf_fill, AppColors.task),
+                  const SizedBox(width: 14),
+                  const Text('Mavzu', style: TextStyle(fontSize: 17, letterSpacing: -0.4)),
+                ]),
+                const SizedBox(height: 12),
+                SegmentTabs(
+                  labels: const ['Avto', 'Yorug\'', "Qorong'i"],
+                  index: const [ThemeMode.system, ThemeMode.light, ThemeMode.dark].indexOf(store.themeMode),
+                  onChanged: (i) => store.themeMode = const [ThemeMode.system, ThemeMode.light, ThemeMode.dark][i],
+                ),
+              ]),
+            ),
+            GroupedTile(
+              leading: ic(CupertinoIcons.money_dollar_circle_fill, AppColors.income),
+              title: 'Asosiy valyuta',
+              value: store.currency,
+              onTap: () async {
+                final v = await pickOption<String>(context, 'Asosiy valyuta', [for (final c in currencies) (c, c)], store.currency);
+                if (v != null) store.currency = v;
+              },
+            ),
+            GroupedTile(
+              leading: ic(CupertinoIcons.eye_slash_fill, const Color(0xFF8E8E93)),
+              title: 'Balansni yashirish',
+              trailing: Switch(value: store.hideBalance, onChanged: (v) => store.hideBalance = v),
+            ),
+          ]),
+          GroupedSection(
+            header: 'Valyuta kurslari',
+            footer: "Boshqa valyutadagi yozuvlarni jamlash uchun. Taxminiy qiymatlar — o'zingiz yangilang.",
+            dividerIndent: 14,
+            children: [
+              for (final c in currencies.where((c) => c != 'UZS'))
+                GroupedTile(
+                  title: '1 $c',
+                  value: "${fmtNum(store.rates[c] ?? 0, decimals: 2)} so'm",
+                  onTap: () => _editText(context, '1 $c necha so\'m?', fmtInput(store.rates[c] ?? 0), (v) {
+                    final r = parseAmountInput(v);
+                    if (r != null && r > 0) store.setRate(c, r);
+                  }, number: true),
+                ),
+            ],
           ),
-          group([
-            for (final c in currencies.where((c) => c != 'UZS'))
-              ListTile(
-                title: Text('1 $c'),
-                trailing: Text("${fmtNum(store.rates[c] ?? 0, decimals: 2)} so'm", style: const TextStyle(fontWeight: FontWeight.w700)),
-                onTap: () => _editText(context, '1 $c necha so\'m?', fmtInput(store.rates[c] ?? 0), (v) {
-                  final r = parseAmountInput(v);
-                  if (r != null && r > 0) store.setRate(c, r);
-                }, number: true),
-              ),
-          ]),
-          const SectionTitle('Eslatmalar'),
-          group([
-            ListTile(
-              leading: const Icon(Icons.notifications_active_outlined),
-              title: const Text('Bildirishnomalarga ruxsat'),
-              subtitle: Text('Vazifa, qarz muddati va tadbirlar uchun', style: muted),
+          GroupedSection(header: 'Eslatmalar', children: [
+            GroupedTile(
+              leading: ic(CupertinoIcons.bell_fill, AppColors.expense),
+              title: 'Bildirishnomalarga ruxsat',
+              subtitle: 'Vazifa, qarz muddati va tadbirlar uchun',
               onTap: () async {
                 await Notifier.instance.requestPermission();
                 if (context.mounted) toast(context, "So'rov yuborildi");
               },
             ),
           ]),
-          const SectionTitle('Sinxronlash (bir nechta qurilma)'),
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text(
-              "Ilova internetsiz ishlaydi. Server manzilini kiritsangiz, ma'lumotlar zaxiralanadi va boshqa telefonlaringiz bilan bir xil bo'ladi.",
-              style: muted,
-            ),
+          GroupedSection(
+            header: 'Sinxronlash',
+            footer: "Ilova internetsiz ishlaydi. Server manzilini kiritsangiz, ma'lumotlar zaxiralanadi va boshqa telefonlaringiz bilan bir xil bo'ladi.",
+            children: [
+              GroupedTile(
+                leading: ic(CupertinoIcons.cloud_fill, AppColors.teal),
+                title: 'Server manzili',
+                subtitle: store.serverUrl.isEmpty ? "Sozlanmagan — faqat telefonda" : store.serverUrl,
+                onTap: () => _editText(context, 'Server manzili', store.serverUrl.isEmpty ? 'https://' : store.serverUrl, (v) {
+                  store.serverUrl = v == 'https://' ? '' : v;
+                }),
+              ),
+              GroupedTile(
+                leading: ic(CupertinoIcons.lock_fill, const Color(0xFF636366)),
+                title: 'Sinxron kaliti',
+                subtitle: '${store.syncKey.substring(0, 8)}… — boshqa telefonga shu kalitni kiriting',
+                trailing: IconButton(
+                  icon: Icon(CupertinoIcons.doc_on_doc, color: cs.primary, size: 20),
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: store.syncKey));
+                    toast(context, 'Kalit nusxalandi. Uni hech kimga bermang.');
+                  },
+                ),
+                onTap: () => _editText(context, 'Boshqa qurilmadagi kalit', '', (v) async {
+                  if (!context.mounted) return;
+                  if (v.trim().length < 24) {
+                    toast(context, "Kalit noto'g'ri");
+                    return;
+                  }
+                  if (await confirm(context, 'Kalit almashtirilsinmi?',
+                      body: "Shu telefondagi ma'lumotlar yangi kalitdagi ma'lumotlar bilan birlashtiriladi.", ok: 'Almashtirish')) {
+                    store.syncKey = v;
+                  }
+                }),
+              ),
+              GroupedTile(
+                leading: store.syncing
+                    ? const SizedBox(width: 30, height: 30, child: CupertinoActivityIndicator())
+                    : ic(CupertinoIcons.arrow_2_circlepath, store.syncError != null ? AppColors.expense : AppColors.income),
+                title: 'Hozir sinxronlash',
+                titleColor: store.serverUrl.isEmpty ? mutedC : null,
+                subtitle: store.syncError ?? (store.lastSync == null ? 'Hali sinxronlanmagan' : 'Oxirgi: ${fmtDue(store.lastSync!)}'),
+                onTap: store.serverUrl.isEmpty || store.syncing
+                    ? null
+                    : () async {
+                        final ok = await store.syncNow();
+                        if (context.mounted) toast(context, ok ? 'Sinxronlandi ✓' : (store.syncError ?? 'Xatolik'));
+                      },
+              ),
+            ],
           ),
-          group([
-            ListTile(
-              leading: const Icon(Icons.dns_outlined),
-              title: const Text('Server manzili'),
-              subtitle: Text(store.serverUrl.isEmpty ? "Sozlanmagan — faqat telefonda" : store.serverUrl, style: muted),
-              onTap: () => _editText(context, 'Server manzili', store.serverUrl.isEmpty ? 'https://' : store.serverUrl, (v) {
-                store.serverUrl = v == 'https://' ? '' : v;
-              }),
-            ),
-            ListTile(
-              leading: const Icon(Icons.key_outlined),
-              title: const Text('Sinxron kaliti'),
-              subtitle: Text('${store.syncKey.substring(0, 8)}… — boshqa telefonga shu kalitni kiriting', style: muted),
-              trailing: IconButton(
-                icon: const Icon(Icons.copy_rounded),
-                onPressed: () {
-                  Clipboard.setData(ClipboardData(text: store.syncKey));
-                  toast(context, 'Kalit nusxalandi. Uni hech kimga bermang.');
-                },
-              ),
-              onTap: () => _editText(context, 'Boshqa qurilmadagi kalit', '', (v) async {
-                if (!context.mounted) return;
-                if (v.trim().length < 24) {
-                  toast(context, "Kalit noto'g'ri");
-                  return;
-                }
-                if (await confirm(context, 'Kalit almashtirilsinmi?',
-                    body: "Shu telefondagi ma'lumotlar yangi kalitdagi ma'lumotlar bilan birlashtiriladi.", ok: 'Almashtirish')) {
-                  store.syncKey = v;
-                }
-              }),
-            ),
-            ListTile(
-              leading: store.syncing
-                  ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Icon(Icons.sync_rounded, color: store.syncError != null ? AppColors.expense : null),
-              title: const Text('Hozir sinxronlash'),
-              subtitle: Text(
-                store.syncError ?? (store.lastSync == null ? 'Hali sinxronlanmagan' : 'Oxirgi: ${fmtDue(store.lastSync!)}'),
-                style: TextStyle(color: store.syncError != null ? AppColors.expense : cs.onSurfaceVariant, fontSize: 13),
-              ),
-              enabled: store.serverUrl.isNotEmpty && !store.syncing,
-              onTap: () async {
-                final ok = await store.syncNow();
-                if (context.mounted) toast(context, ok ? 'Sinxronlandi ✓' : (store.syncError ?? 'Xatolik'));
-              },
-            ),
-          ]),
-          const SectionTitle('Zaxira nusxa'),
-          group([
-            ListTile(
-              leading: const Icon(Icons.upload_outlined),
-              title: const Text('Nusxa olish (buferga)'),
-              subtitle: Text('JSON — xohlagan joyga saqlab qo\'ying', style: muted),
+          GroupedSection(header: 'Zaxira nusxa', children: [
+            GroupedTile(
+              leading: ic(CupertinoIcons.square_arrow_up_fill, AppColors.accent),
+              title: 'Nusxa olish (buferga)',
+              subtitle: 'JSON — xohlagan joyga saqlab qo\'ying',
               onTap: () {
                 Clipboard.setData(ClipboardData(text: store.exportJson()));
                 toast(context, 'Barcha maʼlumotlar buferga nusxalandi');
               },
             ),
-            ListTile(
-              leading: const Icon(Icons.download_outlined),
-              title: const Text('Tiklash (buferdan)'),
+            GroupedTile(
+              leading: ic(CupertinoIcons.square_arrow_down_fill, AppColors.task),
+              title: 'Tiklash (buferdan)',
               onTap: () async {
                 final data = await Clipboard.getData(Clipboard.kTextPlain);
                 final text = data?.text ?? '';
@@ -190,12 +198,11 @@ class SettingsScreen extends StatelessWidget {
               },
             ),
           ]),
-          const SectionTitle('Xavfli hudud'),
-          group([
-            ListTile(
-              leading: const Icon(Icons.delete_forever_outlined, color: AppColors.expense),
-              title: const Text("Telefondagi ma'lumotlarni o'chirish", style: TextStyle(color: AppColors.expense)),
-              subtitle: Text("Serverdagi nusxaga tegilmaydi", style: muted),
+          GroupedSection(header: ' ', footer: 'Serverdagi nusxaga tegilmaydi.', dividerIndent: 14, children: [
+            GroupedTile(
+              title: "Telefondagi ma'lumotlarni o'chirish",
+              titleColor: AppColors.expense,
+              trailing: const SizedBox.shrink(),
               onTap: () async {
                 if (await confirm(context, "Hammasi o'chirilsinmi?", body: "Bu amalni qaytarib bo'lmaydi. Avval zaxira nusxa oling.")) {
                   await store.wipeAll();

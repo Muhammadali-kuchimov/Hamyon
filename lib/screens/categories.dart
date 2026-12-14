@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -28,10 +29,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Toifalar va byudjet')),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: AppColors.accent,
-        foregroundColor: AppColors.onAccent,
         onPressed: () => openCategoryForm(context, type: type),
-        child: const Icon(Icons.add_rounded),
+        child: const Icon(CupertinoIcons.add),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 100),
@@ -64,7 +63,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                         ),
                       ]),
                     ),
-                    Icon(Icons.edit_outlined, color: muted, size: 20),
+                    Icon(CupertinoIcons.pencil, color: muted, size: 20),
                   ]),
                   if (c.monthlyLimit > 0) ...[
                     Gap.s,

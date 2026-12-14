@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -66,26 +67,26 @@ class _FinanceScreenState extends State<FinanceScreen> {
                       ? TextField(
                           autofocus: true,
                           onChanged: (v) => setState(() => _query = v),
-                          decoration: const InputDecoration(hintText: 'Qidirish…', prefixIcon: Icon(Icons.search_rounded)),
+                          decoration: const InputDecoration(hintText: 'Qidirish…', prefixIcon: Icon(CupertinoIcons.search)),
                         )
-                      : Text('Moliya', style: Theme.of(context).textTheme.headlineMedium),
+                      : Text('Moliya', style: Theme.of(context).textTheme.headlineLarge),
                 ),
                 IconButton(
                   onPressed: () => setState(() {
                     _searching = !_searching;
                     if (!_searching) _query = '';
                   }),
-                  icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded),
+                  icon: Icon(_searching ? CupertinoIcons.xmark : CupertinoIcons.search),
                 ),
                 IconButton(
                   tooltip: 'Toifalar va byudjet',
                   onPressed: () => push(context, const CategoriesScreen()),
-                  icon: const Icon(Icons.tune_rounded),
+                  icon: const Icon(CupertinoIcons.slider_horizontal_3),
                 ),
               ]),
               Gap.s,
               Row(children: [
-                IconButton.filledTonal(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left_rounded)),
+                IconButton.filledTonal(onPressed: () => _shift(-1), icon: const Icon(CupertinoIcons.chevron_left)),
                 Expanded(
                   child: Text(
                     '${monthsUz[_month.month - 1]} ${_month.year}',
@@ -93,7 +94,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
-                IconButton.filledTonal(onPressed: isThisMonth ? null : () => _shift(1), icon: const Icon(Icons.chevron_right_rounded)),
+                IconButton.filledTonal(onPressed: isThisMonth ? null : () => _shift(1), icon: const Icon(CupertinoIcons.chevron_right)),
               ]),
               Gap.s,
               Row(children: [

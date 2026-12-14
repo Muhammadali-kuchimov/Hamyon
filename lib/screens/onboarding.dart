@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -48,14 +49,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Container(
               width: 64,
               height: 64,
-              decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(20)),
+              decoration: BoxDecoration(gradient: AppColors.cardGradient, borderRadius: BorderRadius.circular(16)),
               alignment: Alignment.center,
-              child: const Icon(Icons.account_balance_wallet_rounded, size: 34, color: AppColors.onAccent),
+              child: const Icon(CupertinoIcons.creditcard_fill, size: 32, color: Colors.white),
             ),
             Gap.m,
-            Text('Hamyon', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppColors.accent)),
+            Text('Hamyon', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.primary)),
             Gap.xs,
-            Text('Pul, qarz va ishlar —\nbitta daftarda.', style: Theme.of(context).textTheme.headlineMedium),
+            Text('Pul, qarz va ishlar —\nbitta daftarda.', style: Theme.of(context).textTheme.headlineLarge),
             Gap.s,
             Text('Hamyon xarajatlaringizni, qarzlaringizni, omboringizni va rejalaringizni bir joyda yuritadi.',
                 style: TextStyle(color: muted, height: 1.45, fontSize: 15)),
@@ -78,7 +79,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             TextField(
               controller: _name,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(hintText: 'Ismingiz', prefixIcon: Icon(Icons.person_outline_rounded)),
+              decoration: const InputDecoration(hintText: 'Ismingiz', prefixIcon: Icon(CupertinoIcons.person)),
             ),
             Gap.m,
             Wrap(

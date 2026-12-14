@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -22,49 +23,42 @@ class MoreScreen extends StatelessWidget {
     final cur = store.currency;
     final openTasks = store.tasks.where((t) => !t.done).length;
     final low = store.products.where((p) => p.low).length;
-    final items = <(String, String, String, Color, VoidCallback)>[
-      ('🤝', 'Qarzlar', 'Sizga ${fmtCompact(store.owedToMe)} · Sizdan ${fmtCompact(store.iOwe)}', AppColors.debt,
-          () => push(context, const DebtsScreen())),
-      ('📦', 'Ombor', low > 0 ? '$low ta mahsulot tugayapti' : '${store.products.length} ta mahsulot', AppColors.stock,
-          () => push(context, const InventoryScreen())),
-      ('🎯', 'Maqsadlar', "${store.goals.length} ta jamg'arma maqsadi", AppColors.goal, () => push(context, const GoalsScreen())),
-      ('📅', 'Taqvim', "Tadbirlar, uchrashuvlar, tug'ilgan kunlar", AppColors.task,
-          () => push(context, const PlansScreen(initialTab: 1, standalone: true))),
-      ('✅', 'Vazifalar', '$openTasks ta ochiq vazifa', AppColors.task, () => push(context, const PlansScreen(standalone: true))),
-      ('🔥', 'Odatlar', '${store.habits.length} ta odat', AppColors.habit,
-          () => push(context, const PlansScreen(initialTab: 2, standalone: true))),
-      ('📊', 'Hisobot', 'Xarajat va daromad tahlili', AppColors.income, () => Shell.goTo(context, 1)),
-      ('🏷️', 'Toifalar va byudjet', 'Oylik limitlar', AppColors.expense, () => push(context, const CategoriesScreen())),
-      ('⚙️', 'Sozlamalar', 'Valyuta ($cur), mavzu, sinxron, zaxira', Theme.of(context).colorScheme.onSurfaceVariant,
-          () => push(context, const SettingsScreen())),
-    ];
+    Widget tile(IconData icon, Color color, String title, String sub, VoidCallback onTap) =>
+        GroupedTile(leading: IconTile(icon: icon, color: color), title: title, subtitle: sub, onTap: onTap);
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 12, 18, 120),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
         children: [
-          Text("Barcha bo'limlar", style: Theme.of(context).textTheme.headlineMedium),
-          Text('Hammasi bir joyda', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-          Gap.m,
-          for (final it in items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: AppCard(
-                onTap: it.$5,
-                child: Row(children: [
-                  Bubble(emoji: it.$1, color: it.$4, size: 50),
-                  Gap.m,
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(it.$2, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                      const SizedBox(height: 2),
-                      Text(it.$3, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13)),
-                    ]),
-                  ),
-                  Icon(Icons.chevron_right_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                ]),
-              ),
-            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text("Barcha bo'limlar", style: Theme.of(context).textTheme.headlineLarge),
+          ),
+          GroupedSection(header: 'Moliya', children: [
+            tile(CupertinoIcons.person_2_fill, AppColors.debt, 'Qarzlar',
+                'Sizga ${fmtCompact(store.owedToMe)} · Sizdan ${fmtCompact(store.iOwe)}', () => push(context, const DebtsScreen())),
+            tile(CupertinoIcons.scope, AppColors.goal, 'Maqsadlar', "${store.goals.length} ta jamg'arma maqsadi",
+                () => push(context, const GoalsScreen())),
+            tile(CupertinoIcons.chart_bar_alt_fill, AppColors.income, 'Hisobot', 'Xarajat va daromad tahlili', () => Shell.goTo(context, 1)),
+            tile(CupertinoIcons.tag_fill, AppColors.expense, 'Toifalar va byudjet', 'Oylik limitlar',
+                () => push(context, const CategoriesScreen())),
+          ]),
+          GroupedSection(header: 'Biznes', children: [
+            tile(CupertinoIcons.cube_box_fill, AppColors.stock, 'Ombor', low > 0 ? '$low ta mahsulot tugayapti' : '${store.products.length} ta mahsulot',
+                () => push(context, const InventoryScreen())),
+          ]),
+          GroupedSection(header: 'Rejalar', children: [
+            tile(CupertinoIcons.calendar, AppColors.expense, 'Taqvim', "Tadbirlar, uchrashuvlar, tug'ilgan kunlar",
+                () => push(context, const PlansScreen(initialTab: 1, standalone: true))),
+            tile(CupertinoIcons.checkmark_square_fill, AppColors.accent, 'Vazifalar', '$openTasks ta ochiq vazifa',
+                () => push(context, const PlansScreen(standalone: true))),
+            tile(CupertinoIcons.flame_fill, AppColors.habit, 'Odatlar', '${store.habits.length} ta odat',
+                () => push(context, const PlansScreen(initialTab: 2, standalone: true))),
+          ]),
+          GroupedSection(header: ' ', children: [
+            tile(CupertinoIcons.gear_alt_fill, const Color(0xFF8E8E93), 'Sozlamalar', 'Valyuta ($cur), mavzu, sinxron, zaxira',
+                () => push(context, const SettingsScreen())),
+          ]),
         ],
       ),
     );

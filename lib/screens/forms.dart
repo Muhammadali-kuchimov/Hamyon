@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -12,7 +13,7 @@ Widget _header(BuildContext context, String title, {VoidCallback? onDelete}) => 
       child: Row(children: [
         Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
         if (onDelete != null)
-          IconButton(onPressed: onDelete, icon: const Icon(Icons.delete_outline_rounded, color: AppColors.expense)),
+          IconButton(onPressed: onDelete, icon: const Icon(CupertinoIcons.trash, color: AppColors.expense)),
       ]),
     );
 
@@ -128,7 +129,7 @@ class _TxnFormState extends State<TxnForm> {
         TextField(controller: _note, decoration: const InputDecoration(hintText: 'Izoh (ixtiyoriy)')),
         Gap.s,
         PickTile(
-          icon: Icons.calendar_today_rounded,
+          icon: CupertinoIcons.calendar_today,
           label: fmtDue(t.dateTime),
           onTap: () async {
             final d = await pickDateTime(context, t.dateTime);
@@ -211,7 +212,7 @@ class _DebtFormState extends State<DebtForm> {
         TextField(
           controller: _person,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'Ism', prefixIcon: Icon(Icons.person_outline_rounded)),
+          decoration: const InputDecoration(hintText: 'Ism', prefixIcon: Icon(CupertinoIcons.person)),
         ),
         Gap.s,
         AmountField(controller: _amount, currency: d.currency, autofocus: widget.isNew && d.person.isNotEmpty && d.amount == 0),
@@ -219,11 +220,11 @@ class _DebtFormState extends State<DebtForm> {
         TextField(controller: _note, decoration: const InputDecoration(hintText: 'Izoh (ixtiyoriy)')),
         Gap.s,
         PickTile(
-          icon: Icons.event_available_rounded,
+          icon: CupertinoIcons.calendar_badge_plus,
           label: d.dueDate == null ? 'Qaytarish muddati (ixtiyoriy)' : 'Muddat: ${fmtDate(DateTime.fromMillisecondsSinceEpoch(d.dueDate!))}',
           trailing: d.dueDate == null
               ? null
-              : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => d.dueDate = null)),
+              : IconButton(icon: const Icon(CupertinoIcons.xmark), onPressed: () => setState(() => d.dueDate = null)),
           onTap: () async {
             final now = DateTime.now();
             final p = await pickDateTime(context, now.add(const Duration(days: 7)), withTime: false);
@@ -316,9 +317,9 @@ class _TaskFormState extends State<TaskForm> {
         ]),
         Gap.s,
         PickTile(
-          icon: Icons.alarm_rounded,
+          icon: CupertinoIcons.alarm,
           label: t.due == null ? 'Vaqt belgilash' : fmtDue(t.due!),
-          trailing: t.due == null ? null : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => t.dueAt = null)),
+          trailing: t.due == null ? null : IconButton(icon: const Icon(CupertinoIcons.xmark), onPressed: () => setState(() => t.dueAt = null)),
           onTap: () async {
             final d = await pickDateTime(context, t.due ?? DateTime.now().add(const Duration(hours: 1)));
             if (d != null) setState(() => t.dueAt = d.millisecondsSinceEpoch);
@@ -402,7 +403,7 @@ class _GoalFormState extends State<GoalForm> {
       AmountField(controller: _target, currency: cur, hint: 'Kerakli summa'),
       Gap.s,
       PickTile(
-        icon: Icons.flag_rounded,
+        icon: CupertinoIcons.flag_fill,
         label: g.deadline == null ? 'Muddat (ixtiyoriy)' : 'Muddat: ${fmtDate(DateTime.fromMillisecondsSinceEpoch(g.deadline!))}',
         onTap: () async {
           final d = await pickDateTime(context, DateTime.now().add(const Duration(days: 90)), withTime: false);
@@ -490,7 +491,7 @@ Future<void> openEventForm(BuildContext context, {CalEvent? event, DateTime? day
         TextField(controller: c, autofocus: event == null, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(hintText: e.type == EventKind.birthday ? 'Kimning?' : 'Nomi')),
         Gap.s,
         PickTile(
-          icon: Icons.schedule_rounded,
+          icon: CupertinoIcons.clock,
           label: e.type == EventKind.birthday ? fmtDate(e.dateTime, withYear: true) : fmtDue(e.dateTime),
           onTap: () async {
             final p = await pickDateTime(ctx, e.dateTime, withTime: e.type != EventKind.birthday);
@@ -540,7 +541,7 @@ Future<void> openCategoryForm(BuildContext context, {TxnCategory? category, TxnT
               child: CircleAvatar(
                 radius: 16,
                 backgroundColor: Color(col),
-                child: cat.color == col ? const Icon(Icons.check_rounded, size: 18, color: Colors.black) : null,
+                child: cat.color == col ? const Icon(CupertinoIcons.checkmark, size: 18, color: Colors.black) : null,
               ),
             ),
         ]),

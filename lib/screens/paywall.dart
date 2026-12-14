@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -78,13 +79,13 @@ class _PaywallScreenState extends State<PaywallScreen> {
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(children: [
               ListTile(
-                leading: const Icon(Icons.calendar_month_outlined),
+                leading: const Icon(CupertinoIcons.calendar),
                 title: const Text('Oylik'),
                 trailing: Text(priceOf(SubscriptionProducts.monthly, '—'), style: const TextStyle(fontWeight: FontWeight.w700)),
                 onTap: _busy || !_purchases.available ? null : () => _run(() => _purchases.buy(SubscriptionProducts.monthly)),
               ),
               ListTile(
-                leading: const Icon(Icons.event_available_outlined),
+                leading: const Icon(CupertinoIcons.calendar_badge_plus),
                 title: const Text('Yillik'),
                 subtitle: Text('Oyiga kam to\'lov', style: muted),
                 trailing: Text(priceOf(SubscriptionProducts.yearly, '—'), style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -103,7 +104,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
           Gap.m,
           OutlinedButton.icon(
             onPressed: _busy || !_purchases.available ? null : () => _run(_purchases.restore),
-            icon: const Icon(Icons.restore),
+            icon: const Icon(CupertinoIcons.arrow_counterclockwise),
             label: const Text('Xaridlarni tiklash'),
           ),
           Gap.m,
