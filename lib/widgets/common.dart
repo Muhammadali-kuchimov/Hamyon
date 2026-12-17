@@ -249,8 +249,10 @@ class TxnTile extends StatelessWidget {
       'voice' => ' · 🎙',
       'photo' => ' · 🧾',
       'stock' => ' · 📦',
+      'transfer' => ' · 🔁',
       _ => '',
     };
+    final acc = store.activeAccounts.length > 1 ? ' · ${store.accountOf(t.accountId).name}' : '';
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
@@ -266,7 +268,7 @@ class TxnTile extends StatelessWidget {
                 children: [
                   Text(t.note.isEmpty ? c.name : t.note, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16, letterSpacing: -0.3)),
                   const SizedBox(height: 2),
-                  Text('${c.name} · ${fmtTime(t.dateTime)}$sourceIcon', style: TextStyle(color: muted, fontSize: 13)),
+                  Text('${c.name} · ${fmtTime(t.dateTime)}$acc$sourceIcon', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: muted, fontSize: 13)),
                 ],
               ),
             ),

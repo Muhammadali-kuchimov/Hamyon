@@ -9,6 +9,7 @@ import '../core/theme.dart';
 import '../data/models.dart';
 import '../state/store.dart';
 import '../widgets/common.dart';
+import 'accounts.dart';
 import 'forms.dart';
 import 'inventory.dart';
 
@@ -16,7 +17,7 @@ import 'inventory.dart';
 class AddAction {
   final ParseResult? parsed;
   final String source;
-  final String? manual; // expense | income | debt | task | event | stock
+  final String? manual; // expense | income | transfer | debt | task | event | stock
   final Map<String, dynamic>? receipt;
   const AddAction({this.parsed, this.source = 'text', this.manual, this.receipt});
 }
@@ -43,6 +44,8 @@ Future<void> handleAddAction(BuildContext context, AddAction a) async {
         return openTxnForm(context);
       case 'income':
         return openTxnForm(context, type: TxnType.income);
+      case 'transfer':
+        return openTransferForm(context);
       case 'debt':
         return openDebtForm(context);
       case 'task':
@@ -212,6 +215,7 @@ class _AddSheetState extends State<_AddSheet> {
     final manual = [
       ('expense', 'Xarajat', CupertinoIcons.arrow_up_right, AppColors.expense),
       ('income', 'Daromad', CupertinoIcons.arrow_down_left, AppColors.income),
+      ('transfer', "O'tkazma", CupertinoIcons.arrow_right_arrow_left_circle, AppColors.goal),
       ('debt', 'Qarz', CupertinoIcons.arrow_right_arrow_left, AppColors.debt),
       ('task', 'Vazifa', CupertinoIcons.alarm, AppColors.task),
       ('event', 'Tadbir', CupertinoIcons.calendar, AppColors.goal),

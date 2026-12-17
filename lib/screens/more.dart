@@ -6,6 +6,7 @@ import '../core/format.dart';
 import '../core/theme.dart';
 import '../state/store.dart';
 import '../widgets/common.dart';
+import 'accounts.dart';
 import 'categories.dart';
 import 'debts.dart';
 import 'goals.dart';
@@ -35,6 +36,9 @@ class MoreScreen extends StatelessWidget {
             child: Text("Barcha bo'limlar", style: Theme.of(context).textTheme.headlineLarge),
           ),
           GroupedSection(header: 'Moliya', children: [
+            tile(CupertinoIcons.creditcard_fill, AppColors.task, "Hisoblar va o'tkazmalar",
+                store.hideBalance ? '${store.activeAccounts.length} ta hisob' : 'Jami ${fmtCompact(store.totalBalance)} · ${store.activeAccounts.length} ta hisob',
+                () => push(context, const AccountsScreen())),
             tile(CupertinoIcons.person_2_fill, AppColors.debt, 'Qarzlar',
                 'Sizga ${fmtCompact(store.owedToMe)} · Sizdan ${fmtCompact(store.iOwe)}', () => push(context, const DebtsScreen())),
             tile(CupertinoIcons.scope, AppColors.goal, 'Maqsadlar', "${store.goals.length} ta jamg'arma maqsadi",
