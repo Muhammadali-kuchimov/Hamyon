@@ -28,6 +28,7 @@ class Txn implements Entity {
   String note;
   int date; // ms
   String source; // manual | voice | photo | text | stock
+  String accountId; // qaysi hisobdan/hisobga ('' bo'lsa — asosiy hisob)
 
   Txn({
     String? id,
@@ -38,6 +39,7 @@ class Txn implements Entity {
     this.note = '',
     int? date,
     this.source = 'manual',
+    this.accountId = '',
   })  : id = id ?? newId(),
         date = date ?? DateTime.now().millisecondsSinceEpoch;
 
@@ -55,6 +57,7 @@ class Txn implements Entity {
         'note': note,
         'date': date,
         'source': source,
+        if (accountId.isNotEmpty) 'accountId': accountId,
       };
 
   factory Txn.fromMap(String id, Map<String, dynamic> m) => Txn(
@@ -66,6 +69,7 @@ class Txn implements Entity {
         note: _s(m['note']) ?? '',
         date: _i(m['date']),
         source: _s(m['source']) ?? 'manual',
+        accountId: _s(m['accountId']) ?? '',
       );
 }
 
@@ -126,6 +130,128 @@ List<TxnCategory> defaultCategories() => [
       TxnCategory(id: 'gift', name: "Sovg'a / bonus", emoji: '🎁', type: TxnType.income, color: 0xFFEAB308),
       TxnCategory(id: 'other_income', name: 'Boshqa daromad', emoji: '💰', type: TxnType.income, color: 0xFF84CC16),
     ];
+
+// ───────────────────────── Hisoblar va o'tkazmalar ─────────────────────────
+
+/// Pul turgan joy: naqd, plastik karta, bank hisobi, elektron hamyon.
+class Account implements Entity {
+  /// Eski yozuvlar (hisobi ko'rsatilmagan) shu hisobga tegishli deb hisoblanadi.
+  static const cashId = 'cash';
+
+  @override
+  final String id;
+  String name;
+  String emoji;
+  String currency;
+  int color;
+  double initialBalance;
+  bool archived;
+  int order;
+
+  Account({
+    String? id,
+    required this.name,
+    this.emoji = '💳',
+    this.currency = 'UZS',
+    this.color = 0xFF60A5FA,
+    this.initialBalance = 0,
+    this.archived = false,
+    this.order = 0,
+  }) : id = id ?? newId();
+
+  @override
+  String get kind => 'account';
+
+  @override
+  Map<String, dynamic> toMap() => {
+        'name': name,
+        'emoji': emoji,
+        'currency': currency,
+        'color': color,
+        'initialBalance': initialBalance,
+        'archived': archived,
+        'order': order,
+      };
+
+  factory Account.fromMap(String id, Map<String, dynamic> m) => Account(
+        id: id,
+        name: _s(m['name']) ?? '',
+        emoji: _s(m['emoji']) ?? '💳',
+        currency: _s(m['currency']) ?? 'UZS',
+        color: _i(m['color']) ?? 0xFF60A5FA,
+        initialBalance: _d(m['initialBalance']),
+        archived: m['archived'] == true,
+        order: _i(m['order']) ?? 0,
+      );
+}
+
+/// Tayyor hisob turlari: (emoji, nom, rang).
+const accountPresets = <(String, String, int)>[
+  ('💵', 'Naqd pul', 0xFF34D399),
+  ('💳', 'Uzcard', 0xFF60A5FA),
+  ('💳', 'Humo', 0xFFF59E0B),
+  ('🌍', 'Visa / Mastercard', 0xFFA78BFA),
+  ('🏦', 'Bank hisobi', 0xFF38BDF8),
+  ('📱', 'Elektron hamyon', 0xFFF472B6),
+  ('🐷', "Jamg'arma", 0xFFFACC15),
+];
+
+/// Bir hisobdan boshqasiga o'tkazma. Umumiy balansni o'zgartirmaydi;
+/// komissiya bo'lsa, u alohida xarajat yozuvi sifatida saqlanadi (`feeTxnId`).
+class Transfer implements Entity {
+  @override
+  final String id;
+  String fromId;
+  String toId;
+  double amount; // fromId hisobi valyutasida yechiladi
+  double toAmount; // toId hisobiga tushadigan summa (valyuta boshqa bo'lsa farq qiladi)
+  double fee;
+  String note;
+  int date;
+  String feeTxnId;
+
+  Transfer({
+    String? id,
+    required this.fromId,
+    required this.toId,
+    required this.amount,
+    double? toAmount,
+    this.fee = 0,
+    this.note = '',
+    int? date,
+    this.feeTxnId = '',
+  })  : id = id ?? newId(),
+        toAmount = toAmount ?? amount,
+        date = date ?? DateTime.now().millisecondsSinceEpoch;
+
+  @override
+  String get kind => 'transfer';
+  DateTime get dateTime => DateTime.fromMillisecondsSinceEpoch(date);
+
+  @override
+  Map<String, dynamic> toMap() => {
+        'fromId': fromId,
+        'toId': toId,
+        'amount': amount,
+        'toAmount': toAmount,
+        'fee': fee,
+        'note': note,
+        'date': date,
+        'feeTxnId': feeTxnId,
+      };
+
+  factory Transfer.fromMap(String id, Map<String, dynamic> m) => Transfer(
+        id: id,
+        fromId: _s(m['fromId']) ?? Account.cashId,
+        toId: _s(m['toId']) ?? Account.cashId,
+        amount: _d(m['amount']),
+        toAmount: m['toAmount'] == null ? null : _d(m['toAmount']),
+        fee: _d(m['fee']),
+        note: _s(m['note']) ?? '',
+        date: _i(m['date']),
+        feeTxnId: _s(m['feeTxnId']) ?? '',
+      );
+}
 
 // ───────────────────────── Qarzlar ─────────────────────────
 

@@ -6,6 +6,7 @@ import '../core/theme.dart';
 import '../data/models.dart';
 import '../state/store.dart';
 import '../widgets/common.dart';
+import 'accounts.dart';
 
 Widget _header(BuildContext context, String title, {VoidCallback? onDelete}) => Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -26,23 +27,32 @@ Future<void> _deleteAndClose(BuildContext context, Entity e, String what) async 
 // ═════════════════════════ Xarajat / daromad ═════════════════════════
 
 Future<void> openTxnForm(BuildContext context,
-        {Txn? txn, TxnType type = TxnType.expense, double? amount, String? category, String? note, String? currency, int? date, String source = 'manual'}) =>
-    showSheet(
-      context,
-      TxnForm(
-        txn: txn ??
-            Txn(
-              type: type,
-              amount: amount ?? 0,
-              currency: currency ?? context.read<Store>().currency,
-              categoryId: category ?? (type == TxnType.income ? 'salary' : 'food'),
-              note: note ?? '',
-              date: date,
-              source: source,
-            ),
-        isNew: txn == null,
-      ),
-    );
+    {Txn? txn, TxnType type = TxnType.expense, double? amount, String? category, String? note, String? currency, int? date, String source = 'manual'}) {
+  final store = context.read<Store>();
+  // O'tkazma komissiyasi — o'tkazmaning o'zi orqali tahrirlanadi.
+  if (txn != null && txn.source == 'transfer') {
+    final tr = store.transferOf(txn.id);
+    if (tr != null) return openTransferForm(context, transfer: tr);
+  }
+  final acc = store.accountOf(store.lastAccountId);
+  return showSheet(
+    context,
+    TxnForm(
+      txn: txn ??
+          Txn(
+            type: type,
+            amount: amount ?? 0,
+            currency: currency ?? acc.currency,
+            categoryId: category ?? (type == TxnType.income ? 'salary' : 'food'),
+            note: note ?? '',
+            date: date,
+            source: source,
+            accountId: acc.id,
+          ),
+      isNew: txn == null,
+    ),
+  );
+}
 
 class TxnForm extends StatefulWidget {
   final Txn txn;
@@ -70,7 +80,9 @@ class _TxnFormState extends State<TxnForm> {
     if (v == null || v <= 0) { toast(context, 'Summani kiriting'); return; }
     t.amount = v;
     t.note = _note.text.trim();
-    await context.read<Store>().save(t);
+    final store = context.read<Store>();
+    if (widget.isNew) store.lastAccountId = store.accountIdOf(t);
+    await store.save(t);
     if (mounted) Navigator.pop(context);
   }
 
@@ -110,6 +122,31 @@ class _TxnFormState extends State<TxnForm> {
             ],
           ),
         ),
+        if (store.activeAccounts.length > 1) ...[
+          Gap.m,
+          SizedBox(
+            height: 36,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final a in store.activeAccounts)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      avatar: Text(a.emoji),
+                      label: Text(a.name),
+                      selected: store.accountIdOf(t) == a.id,
+                      onSelected: (_) => setState(() {
+                        t.accountId = a.id;
+                        t.currency = a.currency;
+                      }),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
         Gap.m,
         Wrap(
           spacing: 8,

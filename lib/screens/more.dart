@@ -5,6 +5,7 @@ import '../core/format.dart';
 import '../core/theme.dart';
 import '../state/store.dart';
 import '../widgets/common.dart';
+import 'accounts.dart';
 import 'categories.dart';
 import 'debts.dart';
 import 'goals.dart';
@@ -23,6 +24,8 @@ class MoreScreen extends StatelessWidget {
     final openTasks = store.tasks.where((t) => !t.done).length;
     final low = store.products.where((p) => p.low).length;
     final items = <(String, String, String, Color, VoidCallback)>[
+      ('💳', "Hisoblar va o'tkazmalar", store.hideBalance ? '${store.activeAccounts.length} ta hisob' : 'Jami ${fmtCompact(store.totalBalance)} · ${store.activeAccounts.length} ta hisob',
+          AppColors.task, () => push(context, const AccountsScreen())),
       ('🤝', 'Qarzlar', 'Sizga ${fmtCompact(store.owedToMe)} · Sizdan ${fmtCompact(store.iOwe)}', AppColors.debt,
           () => push(context, const DebtsScreen())),
       ('📦', 'Ombor', low > 0 ? '$low ta mahsulot tugayapti' : '${store.products.length} ta mahsulot', AppColors.stock,

@@ -18,7 +18,7 @@ const MAX_BODY = 8 * 1024 * 1024;
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
-const KINDS = new Set(["txn", "category", "debt", "goal", "habit", "task", "product", "stock", "event"]);
+const KINDS = new Set(["txn", "category", "account", "transfer", "debt", "goal", "habit", "task", "product", "stock", "event"]);
 const cache = new Map();
 
 function userFile(token) {
