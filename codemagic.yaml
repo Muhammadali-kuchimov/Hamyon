@@ -1,4 +1,54 @@
-﻿workflows:
+# Codemagic: iOS (IPA) va Android (AAB) release build.
+# Windows'da ishlaydigan dasturchi uchun iOS faqat shu bulutli CI orqali yig'iladi.
+#
+# Oldindan tayyorlash (Codemagic panelida, bir marta):
+#  1. Teams → Global variables and secrets: App Store Connect integratsiyasini ulang (API key).
+#  2. Android: Codemagic → Code signing identities → Android keystore yuklang, referens nomi: hamyon_keystore.
+#  3. Play Console: service account JSON → Codemagic'da "google_play" integratsiyasi (publishing uchun).
+
+workflows:
+  hamyon-android:
+    name: Hamyon Android AAB
+    max_build_duration: 60
+    instance_type: linux_x2
+
+    environment:
+      flutter: stable
+      java: 17
+      android_signing:
+        - hamyon_keystore
+      groups:
+        - hamyon_secrets   # ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, ANDROID_STORE_PASSWORD
+
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+
+      - name: Generate key.properties
+        script: |
+          cat > android/key.properties <<EOF
+          storePassword=$ANDROID_STORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=$CM_KEYSTORE_PATH
+          EOF
+
+      - name: Run tests
+        script: flutter test
+
+      - name: Build AAB
+        script: flutter build appbundle --release
+
+    artifacts:
+      - build/app/outputs/bundle/release/*.aab
+
+    publishing:
+      # Play Console'ga ichki test trekiga avtomatik yuklash (google_play integratsiyasi kerak).
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal
+        submit_as_draft: true
+
   hamyon-ios:
     name: Hamyon iOS IPA
     max_build_duration: 60
@@ -7,6 +57,7 @@
     environment:
       flutter: stable
       xcode: latest
+      cocoapods: default
       ios_signing:
         distribution_type: app_store
         bundle_identifier: uz.hamyon
@@ -20,3 +71,8 @@
 
     artifacts:
       - build/ios/ipa/*.ipa
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

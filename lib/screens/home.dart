@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -42,12 +43,14 @@ class HomeScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(18, 12, 18, 120),
         children: [
           // ── Sarlavha
-          Row(children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${greeting()}${store.name.isEmpty ? '' : ', ${store.name}'}!',
-                    style: Theme.of(context).textTheme.titleLarge, maxLines: 1, overflow: TextOverflow.ellipsis),
-                Text('${weekdaysUz[now.weekday - 1]}, ${fmtDate(now)}', style: TextStyle(color: cs.onSurfaceVariant)),
+                Text('${weekdaysUz[now.weekday - 1]}, ${fmtDate(now)}'.toUpperCase(),
+                    style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0.2)),
+                const SizedBox(height: 2),
+                Text(store.name.isEmpty ? greeting() : '${greeting()},\n${store.name}',
+                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(height: 1.12), maxLines: 2, overflow: TextOverflow.ellipsis),
               ]),
             ),
             if (store.serverUrl.isNotEmpty)
@@ -56,31 +59,37 @@ class HomeScreen extends StatelessWidget {
                 onPressed: store.syncing ? null : () => store.syncNow(),
                 icon: store.syncing
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Icon(store.syncError == null ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
+                    : Icon(store.syncError == null ? CupertinoIcons.cloud : CupertinoIcons.exclamationmark_circle,
                         color: store.syncError == null ? cs.onSurfaceVariant : AppColors.expense),
               ),
-            IconButton(onPressed: () => push(context, const SettingsScreen()), icon: const Icon(Icons.settings_outlined)),
+            _CircleButton(icon: CupertinoIcons.gear_alt, onTap: () => push(context, const SettingsScreen())),
           ]),
-          Gap.m,
+          const SizedBox(height: 20),
 
           // ── Balans kartasi
           _BalanceCard(income: income, expense: expense, currency: cur, hidden: store.hideBalance, month: now),
-          Gap.s,
+          const SizedBox(height: 12),
 
           // ── AI tez qo'shish
           AppCard(
             onTap: () => showAddSheet(context),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(children: [
-              const Bubble(icon: Icons.mic_rounded, color: AppColors.accent, size: 40),
-              Gap.s,
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(gradient: AppColors.cardGradient, borderRadius: BorderRadius.circular(12)),
+                child: const Icon(CupertinoIcons.waveform, color: Colors.white, size: 22),
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text("Gapirib qo'shing", style: TextStyle(fontWeight: FontWeight.w700)),
-                  Text('«Tushlik 45 ming» — qolganini o\'zim to\'ldiraman', style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
+                  const Text('Ovoz bilan yozing', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16, letterSpacing: -0.3)),
+                  const SizedBox(height: 1),
+                  Text('«Kofe 25 ming» deng — summa va toifa tayyor', style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
                 ]),
               ),
-              Icon(Icons.auto_awesome_rounded, color: cs.primary),
+              Icon(CupertinoIcons.sparkles, color: cs.primary, size: 22),
             ]),
           ),
 
@@ -132,7 +141,7 @@ class HomeScreen extends StatelessWidget {
               onTap: () => push(context, const DebtsScreen()),
               child: Row(children: [
                 Expanded(child: _Stat(label: 'Sizga qarzdor', value: fmtMoney(store.owedToMe, cur), color: AppColors.income)),
-                Container(width: 1, height: 36, color: cs.outline),
+                Container(width: 0.5, height: 36, color: cs.outline),
                 Gap.m,
                 Expanded(child: _Stat(label: 'Siz qarzdorsiz', value: fmtMoney(store.iOwe, cur), color: AppColors.expense)),
               ]),
@@ -146,8 +155,8 @@ class HomeScreen extends StatelessWidget {
               child: Column(children: [
                 for (final c in budgets) ...[
                   Row(children: [
-                    Text(c.emoji),
-                    Gap.xs,
+                    CategoryIcon(c, size: 26),
+                    const SizedBox(width: 10),
                     Expanded(child: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600))),
                     Text('${fmtCompact(spent[c.id] ?? 0)} / ${fmtCompact(c.monthlyLimit)}',
                         style: TextStyle(color: (spent[c.id] ?? 0) > c.monthlyLimit ? AppColors.expense : cs.onSurfaceVariant, fontSize: 13)),
@@ -157,7 +166,7 @@ class HomeScreen extends StatelessWidget {
                     value: (spent[c.id] ?? 0) / c.monthlyLimit,
                     color: (spent[c.id] ?? 0) > c.monthlyLimit
                         ? AppColors.expense
-                        : ((spent[c.id] ?? 0) > c.monthlyLimit * 0.8 ? AppColors.debt : Color(c.color)),
+                        : ((spent[c.id] ?? 0) > c.monthlyLimit * 0.8 ? AppColors.debt : Color(c.tone)),
                   ),
                   if (c != budgets.last) Gap.m,
                 ],
@@ -178,7 +187,7 @@ class HomeScreen extends StatelessWidget {
                   child: Text('${lowStock.length} ta mahsulot tugayapti: ${lowStock.take(3).map((p) => p.name).join(', ')}',
                       style: const TextStyle(fontWeight: FontWeight.w600)),
                 ),
-                const Icon(Icons.chevron_right_rounded),
+                Icon(CupertinoIcons.chevron_right, size: 16, color: cs.onSurfaceVariant),
               ]),
             ),
           ],
@@ -197,8 +206,13 @@ class HomeScreen extends StatelessWidget {
             )
           else
             AppCard(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: Column(children: [for (final t in recent) TxnTile(t, onTap: () => openTxnForm(context, txn: t))]),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+              child: Column(children: [
+                for (final t in recent) ...[
+                  TxnTile(t, onTap: () => openTxnForm(context, txn: t)),
+                  if (t != recent.last) const Divider(indent: 58),
+                ],
+              ]),
             ),
         ],
       ),
@@ -223,6 +237,32 @@ class _Stat extends StatelessWidget {
       ]);
 }
 
+class _CircleButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  const _CircleButton({required this.icon, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(left: 6, bottom: 4),
+      child: Glass(
+        radius: BorderRadius.circular(22),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox(width: 44, height: 44, child: Icon(icon, size: 22, color: cs.onSurface)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Apple Card / Wallet uslubidagi balans kartasi.
 class _BalanceCard extends StatelessWidget {
   final double income;
   final double expense;
@@ -236,84 +276,124 @@ class _BalanceCard extends StatelessWidget {
     final store = context.read<Store>();
     final bal = income - expense;
     String show(double v) => hidden ? '••••••' : fmtMoney(v, currency);
-    const ink = AppColors.onAccent;
-    return AppCard(
-      padding: const EdgeInsets.all(20),
-      gradient: const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFFD9FB6B), Color(0xFFA8E03A)],
+    const ink = Colors.white;
+    final soft = Colors.white.withValues(alpha: 0.72);
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [BoxShadow(color: const Color(0xFF2B4FD8).withValues(alpha: 0.30), blurRadius: 28, offset: const Offset(0, 12))],
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(color: ink.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(20)),
-            child: Text('${monthsUz[month.month - 1]} balansi', style: const TextStyle(color: ink, fontWeight: FontWeight.w700)),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(children: [
+          const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: AppColors.cardGradient))),
+          // shisha yaltirog'i: yuqori chap burchakdan diagonal nur
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Colors.white.withValues(alpha: 0.22), Colors.white.withValues(alpha: 0.0), Colors.white.withValues(alpha: 0.06)],
+                  stops: const [0, 0.45, 1],
+                ),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.28), width: 1),
+              ),
+            ),
           ),
-          const Spacer(),
-          IconButton(
-            onPressed: () => store.hideBalance = !hidden,
-            icon: Icon(hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: ink),
+          // yumshoq yorug'lik dog'i
+          Positioned(
+            right: -60,
+            top: -80,
+            child: Container(
+              width: 220,
+              height: 220,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(colors: [Colors.white.withValues(alpha: 0.22), Colors.white.withValues(alpha: 0)]),
+              ),
+            ),
           ),
-        ]),
-        Gap.xs,
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(show(bal), style: const TextStyle(color: ink, fontSize: 38, fontWeight: FontWeight.w900, letterSpacing: -1.2)),
-        ),
-        Gap.m,
-        Row(children: [
-          Expanded(child: _mini(Icons.south_west_rounded, 'Daromad', show(income))),
-          Gap.s,
-          Expanded(child: _mini(Icons.north_east_rounded, 'Xarajat', show(expense))),
-        ]),
-        Gap.m,
-        Row(children: [
-          Expanded(
-            child: _btn('Xarajat', Icons.remove_rounded, () => openTxnForm(context)),
-          ),
-          Gap.s,
-          Expanded(
-            child: _btn('Daromad', Icons.add_rounded, () => openTxnForm(context, type: TxnType.income)),
-          ),
-        ]),
-      ]),
-    );
-  }
-
-  Widget _mini(IconData icon, String label, String value) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: AppColors.onAccent.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(16)),
-        child: Row(children: [
-          Icon(icon, size: 18, color: AppColors.onAccent),
-          const SizedBox(width: 8),
-          Expanded(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 12, 20),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, style: TextStyle(color: AppColors.onAccent.withValues(alpha: 0.65), fontSize: 12)),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(value, style: const TextStyle(color: AppColors.onAccent, fontWeight: FontWeight.w800)),
+              Row(children: [
+                Text('${monthsUz[month.month - 1]} balansi', style: TextStyle(color: soft, fontSize: 15, fontWeight: FontWeight.w500)),
+                const Spacer(),
+                IconButton(
+                  onPressed: () => store.hideBalance = !hidden,
+                  icon: Icon(hidden ? CupertinoIcons.eye_slash : CupertinoIcons.eye, color: soft, size: 22),
+                ),
+              ]),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(show(bal),
+                      style: const TextStyle(color: ink, fontSize: 40, fontWeight: FontWeight.w700, letterSpacing: -1.4, height: 1.1)),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Row(children: [
+                  Expanded(child: _mini(CupertinoIcons.arrow_down_left, 'Daromad', show(income))),
+                  Container(width: 0.5, height: 34, color: Colors.white.withValues(alpha: 0.3)),
+                  const SizedBox(width: 14),
+                  Expanded(child: _mini(CupertinoIcons.arrow_up_right, 'Xarajat', show(expense))),
+                ]),
+              ),
+              const SizedBox(height: 18),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Row(children: [
+                  Expanded(child: _btn('Xarajat', CupertinoIcons.minus, () => openTxnForm(context))),
+                  const SizedBox(width: 10),
+                  Expanded(child: _btn('Daromad', CupertinoIcons.plus, () => openTxnForm(context, type: TxnType.income), filled: true)),
+                ]),
               ),
             ]),
           ),
         ]),
-      );
+      ),
+    );
+  }
 
-  Widget _btn(String label, IconData icon, VoidCallback onTap) => Material(
-        color: AppColors.onAccent,
-        borderRadius: BorderRadius.circular(16),
+  Widget _mini(IconData icon, String label, String value) => Row(children: [
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
+          child: Icon(icon, size: 15, color: Colors.white),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12.5)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15, letterSpacing: -0.2)),
+            ),
+          ]),
+        ),
+      ]);
+
+  Widget _btn(String label, IconData icon, VoidCallback onTap, {bool filled = false}) => Material(
+        color: filled ? Colors.white : Colors.white.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(14),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 13),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(icon, color: AppColors.accent, size: 20),
+              Icon(icon, color: filled ? const Color(0xFF2B4FD8) : Colors.white, size: 18),
               const SizedBox(width: 6),
-              Text(label, style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w800)),
+              Text(label,
+                  style: TextStyle(color: filled ? const Color(0xFF2B4FD8) : Colors.white, fontWeight: FontWeight.w600, fontSize: 16)),
             ]),
           ),
         ),

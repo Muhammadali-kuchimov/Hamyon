@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -37,10 +38,8 @@ class _DebtsScreenState extends State<DebtsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Qarzlar')),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppColors.accent,
-        foregroundColor: AppColors.onAccent,
         onPressed: () => openDebtForm(context, took: _tab == 1),
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(CupertinoIcons.add),
         label: const Text('Qarz', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: ListView(
@@ -64,7 +63,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
             EmptyState(
               emoji: '🤝',
               title: _tab == 2 ? "Yopilgan qarz yo'q" : "Qarz yo'q",
-              subtitle: _tab == 2 ? null : '«Akmalga 500 ming berdim» deb ayting yoki qo\'lda qo\'shing',
+              subtitle: _tab == 2 ? null : '«Sardordan 1 million qarz oldim» deng yoki qo\'lda kiriting',
             ),
           for (final d in list)
             Padding(

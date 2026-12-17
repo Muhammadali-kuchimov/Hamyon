@@ -28,6 +28,7 @@ class Txn implements Entity {
   String note;
   int date; // ms
   String source; // manual | voice | photo | text | stock
+  String accountId; // qaysi hisobdan/hisobga ('' bo'lsa — asosiy hisob)
 
   Txn({
     String? id,
@@ -38,6 +39,7 @@ class Txn implements Entity {
     this.note = '',
     int? date,
     this.source = 'manual',
+    this.accountId = '',
   })  : id = id ?? newId(),
         date = date ?? DateTime.now().millisecondsSinceEpoch;
 
@@ -55,6 +57,7 @@ class Txn implements Entity {
         'note': note,
         'date': date,
         'source': source,
+        if (accountId.isNotEmpty) 'accountId': accountId,
       };
 
   factory Txn.fromMap(String id, Map<String, dynamic> m) => Txn(
@@ -66,6 +69,7 @@ class Txn implements Entity {
         note: _s(m['note']) ?? '',
         date: _i(m['date']),
         source: _s(m['source']) ?? 'manual',
+        accountId: _s(m['accountId']) ?? '',
       );
 }
 
@@ -90,6 +94,9 @@ class TxnCategory implements Entity {
   @override
   String get kind => 'category';
 
+  /// Ko'rsatiladigan rang: eski standart ranglar iOS tizim ranglariga almashtiriladi.
+  int get tone => _legacyTones[color] ?? color;
+
   @override
   Map<String, dynamic> toMap() => {
         'name': name,
@@ -111,21 +118,143 @@ class TxnCategory implements Entity {
 
 /// Parser va AI qaytaradigan kalitlar bilan bir xil id'lar.
 List<TxnCategory> defaultCategories() => [
-      TxnCategory(id: 'food', name: 'Oziq-ovqat', emoji: '🍽️', type: TxnType.expense, color: 0xFFF97316),
-      TxnCategory(id: 'transport', name: 'Transport', emoji: '🚕', type: TxnType.expense, color: 0xFFFACC15),
-      TxnCategory(id: 'home', name: 'Uy va kommunal', emoji: '🏠', type: TxnType.expense, color: 0xFF38BDF8),
-      TxnCategory(id: 'phone', name: 'Aloqa', emoji: '📱', type: TxnType.expense, color: 0xFFA78BFA),
-      TxnCategory(id: 'shopping', name: 'Xaridlar', emoji: '🛍️', type: TxnType.expense, color: 0xFFF472B6),
-      TxnCategory(id: 'health', name: "Sog'liq", emoji: '💊', type: TxnType.expense, color: 0xFF34D399),
-      TxnCategory(id: 'education', name: "Ta'lim", emoji: '📚', type: TxnType.expense, color: 0xFF60A5FA),
-      TxnCategory(id: 'fun', name: 'Dam olish', emoji: '🎬', type: TxnType.expense, color: 0xFFE879F9),
-      TxnCategory(id: 'credit', name: 'Kredit', emoji: '🏦', type: TxnType.expense, color: 0xFFF87171),
-      TxnCategory(id: 'other', name: 'Boshqa', emoji: '📦', type: TxnType.expense, color: 0xFF94A3B8),
-      TxnCategory(id: 'salary', name: 'Oylik', emoji: '💼', type: TxnType.income, color: 0xFF22C55E),
-      TxnCategory(id: 'business', name: 'Savdo', emoji: '🏪', type: TxnType.income, color: 0xFF14B8A6),
-      TxnCategory(id: 'gift', name: "Sovg'a / bonus", emoji: '🎁', type: TxnType.income, color: 0xFFEAB308),
-      TxnCategory(id: 'other_income', name: 'Boshqa daromad', emoji: '💰', type: TxnType.income, color: 0xFF84CC16),
+      TxnCategory(id: 'food', name: 'Oziq-ovqat', emoji: '🍽️', type: TxnType.expense, color: 0xFFFF9500),
+      TxnCategory(id: 'transport', name: 'Transport', emoji: '🚕', type: TxnType.expense, color: 0xFF007AFF),
+      TxnCategory(id: 'home', name: 'Uy va kommunal', emoji: '🏠', type: TxnType.expense, color: 0xFF30B0C7),
+      TxnCategory(id: 'phone', name: 'Aloqa', emoji: '📱', type: TxnType.expense, color: 0xFF5856D6),
+      TxnCategory(id: 'shopping', name: 'Xaridlar', emoji: '🛍️', type: TxnType.expense, color: 0xFFFF2D55),
+      TxnCategory(id: 'health', name: "Sog'liq", emoji: '💊', type: TxnType.expense, color: 0xFFFF3B30),
+      TxnCategory(id: 'education', name: "Ta'lim", emoji: '📚', type: TxnType.expense, color: 0xFFAF52DE),
+      TxnCategory(id: 'fun', name: 'Dam olish', emoji: '🎬', type: TxnType.expense, color: 0xFF5AC8FA),
+      TxnCategory(id: 'credit', name: 'Kredit', emoji: '🏦', type: TxnType.expense, color: 0xFF636366),
+      TxnCategory(id: 'other', name: 'Boshqa', emoji: '📦', type: TxnType.expense, color: 0xFF8E8E93),
+      TxnCategory(id: 'salary', name: 'Oylik', emoji: '💼', type: TxnType.income, color: 0xFF34C759),
+      TxnCategory(id: 'business', name: 'Savdo', emoji: '🏪', type: TxnType.income, color: 0xFF00C7BE),
+      TxnCategory(id: 'gift', name: "Sovg'a / bonus", emoji: '🎁', type: TxnType.income, color: 0xFFFFB300),
+      TxnCategory(id: 'other_income', name: 'Boshqa daromad', emoji: '💰', type: TxnType.income, color: 0xFF30D158),
     ];
+
+// ───────────────────────── Hisoblar va o'tkazmalar ─────────────────────────
+
+/// Pul turgan joy: naqd, plastik karta, bank hisobi, elektron hamyon.
+class Account implements Entity {
+  /// Eski yozuvlar (hisobi ko'rsatilmagan) shu hisobga tegishli deb hisoblanadi.
+  static const cashId = 'cash';
+
+  @override
+  final String id;
+  String name;
+  String emoji;
+  String currency;
+  int color;
+  double initialBalance;
+  bool archived;
+  int order;
+
+  Account({
+    String? id,
+    required this.name,
+    this.emoji = '💳',
+    this.currency = 'UZS',
+    this.color = 0xFF60A5FA,
+    this.initialBalance = 0,
+    this.archived = false,
+    this.order = 0,
+  }) : id = id ?? newId();
+
+  @override
+  String get kind => 'account';
+
+  @override
+  Map<String, dynamic> toMap() => {
+        'name': name,
+        'emoji': emoji,
+        'currency': currency,
+        'color': color,
+        'initialBalance': initialBalance,
+        'archived': archived,
+        'order': order,
+      };
+
+  factory Account.fromMap(String id, Map<String, dynamic> m) => Account(
+        id: id,
+        name: _s(m['name']) ?? '',
+        emoji: _s(m['emoji']) ?? '💳',
+        currency: _s(m['currency']) ?? 'UZS',
+        color: _i(m['color']) ?? 0xFF60A5FA,
+        initialBalance: _d(m['initialBalance']),
+        archived: m['archived'] == true,
+        order: _i(m['order']) ?? 0,
+      );
+}
+
+/// Tayyor hisob turlari: (emoji, nom, rang).
+const accountPresets = <(String, String, int)>[
+  ('💵', 'Naqd pul', 0xFF34D399),
+  ('💳', 'Uzcard', 0xFF60A5FA),
+  ('💳', 'Humo', 0xFFF59E0B),
+  ('🌍', 'Visa / Mastercard', 0xFFA78BFA),
+  ('🏦', 'Bank hisobi', 0xFF38BDF8),
+  ('📱', 'Elektron hamyon', 0xFFF472B6),
+  ('🐷', "Jamg'arma", 0xFFFACC15),
+];
+
+/// Bir hisobdan boshqasiga o'tkazma. Umumiy balansni o'zgartirmaydi;
+/// komissiya bo'lsa, u alohida xarajat yozuvi sifatida saqlanadi (`feeTxnId`).
+class Transfer implements Entity {
+  @override
+  final String id;
+  String fromId;
+  String toId;
+  double amount; // fromId hisobi valyutasida yechiladi
+  double toAmount; // toId hisobiga tushadigan summa (valyuta boshqa bo'lsa farq qiladi)
+  double fee;
+  String note;
+  int date;
+  String feeTxnId;
+
+  Transfer({
+    String? id,
+    required this.fromId,
+    required this.toId,
+    required this.amount,
+    double? toAmount,
+    this.fee = 0,
+    this.note = '',
+    int? date,
+    this.feeTxnId = '',
+  })  : id = id ?? newId(),
+        toAmount = toAmount ?? amount,
+        date = date ?? DateTime.now().millisecondsSinceEpoch;
+
+  @override
+  String get kind => 'transfer';
+  DateTime get dateTime => DateTime.fromMillisecondsSinceEpoch(date);
+
+  @override
+  Map<String, dynamic> toMap() => {
+        'fromId': fromId,
+        'toId': toId,
+        'amount': amount,
+        'toAmount': toAmount,
+        'fee': fee,
+        'note': note,
+        'date': date,
+        'feeTxnId': feeTxnId,
+      };
+
+  factory Transfer.fromMap(String id, Map<String, dynamic> m) => Transfer(
+        id: id,
+        fromId: _s(m['fromId']) ?? Account.cashId,
+        toId: _s(m['toId']) ?? Account.cashId,
+        amount: _d(m['amount']),
+        toAmount: m['toAmount'] == null ? null : _d(m['toAmount']),
+        fee: _d(m['fee']),
+        note: _s(m['note']) ?? '',
+        date: _i(m['date']),
+        feeTxnId: _s(m['feeTxnId']) ?? '',
+      );
+}
 
 // ───────────────────────── Qarzlar ─────────────────────────
 
@@ -428,3 +557,21 @@ class CalEvent implements Entity {
         remind: m['remind'] != false,
       );
 }
+
+/// Avvalgi versiyadagi standart toifa ranglari → iOS tizim ranglari.
+const Map<int, int> _legacyTones = {
+  0xFFF97316: 0xFFFF9500,
+  0xFFFACC15: 0xFF007AFF,
+  0xFF38BDF8: 0xFF30B0C7,
+  0xFFA78BFA: 0xFF5856D6,
+  0xFFF472B6: 0xFFFF2D55,
+  0xFF34D399: 0xFFFF3B30,
+  0xFF60A5FA: 0xFFAF52DE,
+  0xFFE879F9: 0xFF5AC8FA,
+  0xFFF87171: 0xFF636366,
+  0xFF94A3B8: 0xFF8E8E93,
+  0xFF22C55E: 0xFF34C759,
+  0xFF14B8A6: 0xFF00C7BE,
+  0xFFEAB308: 0xFFFFB300,
+  0xFF84CC16: 0xFF30D158,
+};

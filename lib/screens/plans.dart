@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -30,15 +31,15 @@ class _PlansScreenState extends State<PlansScreen> {
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
           child: Row(children: [
             if (widget.standalone) const BackButton(),
-            Expanded(child: Text('Rejalar', style: Theme.of(context).textTheme.headlineMedium)),
+            Expanded(child: Text('Rejalar', style: Theme.of(context).textTheme.headlineLarge)),
             IconButton.filled(
-              style: IconButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: AppColors.onAccent),
+              style: IconButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: Colors.white),
               onPressed: () => switch (_tab) {
                 0 => openTaskForm(context),
                 1 => openEventForm(context, day: _day),
                 _ => openHabitForm(context),
               },
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(CupertinoIcons.add),
             ),
           ]),
         ),
@@ -86,7 +87,7 @@ class _TasksTabState extends State<_TasksTab> {
       return EmptyState(
         emoji: '✅',
         title: "Vazifalar yo'q",
-        subtitle: '«Ertaga soat 3 da bankka borish» deb ayting — vaqtida eslataman',
+        subtitle: '«Ertaga soat 9 da dorixonaga borish» deng — o\'z vaqtida eslatamiz',
         action: "Vazifa qo'shish",
         onAction: () => openTaskForm(context),
       );
@@ -138,7 +139,7 @@ class _TaskRow extends StatelessWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
         color: AppColors.expense.withValues(alpha: 0.2),
-        child: const Icon(Icons.delete_outline_rounded, color: AppColors.expense),
+        child: const Icon(CupertinoIcons.trash, color: AppColors.expense),
       ),
       onDismissed: (_) => store.remove(t),
       child: ListTile(
@@ -165,7 +166,7 @@ class _TaskRow extends StatelessWidget {
                 [if (t.due != null) fmtDue(t.due!), if (t.amount != null) fmtMoney(t.amount!, store.currency)].join(' · '),
                 style: TextStyle(color: t.overdue ? AppColors.expense : muted),
               ),
-        trailing: t.remind && t.due != null && !t.done ? Icon(Icons.notifications_active_outlined, size: 18, color: muted) : null,
+        trailing: t.remind && t.due != null && !t.done ? Icon(CupertinoIcons.bell, size: 18, color: muted) : null,
       ),
     );
   }
@@ -210,12 +211,12 @@ class _CalendarTabState extends State<_CalendarTab> {
           padding: const EdgeInsets.all(12),
           child: Column(children: [
             Row(children: [
-              IconButton(onPressed: () => setState(() => _month = DateTime(_month.year, _month.month - 1)), icon: const Icon(Icons.chevron_left_rounded)),
+              IconButton(onPressed: () => setState(() => _month = DateTime(_month.year, _month.month - 1)), icon: const Icon(CupertinoIcons.chevron_left)),
               Expanded(
                 child: Text('${monthsUz[_month.month - 1]} ${_month.year}',
                     textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
               ),
-              IconButton(onPressed: () => setState(() => _month = DateTime(_month.year, _month.month + 1)), icon: const Icon(Icons.chevron_right_rounded)),
+              IconButton(onPressed: () => setState(() => _month = DateTime(_month.year, _month.month + 1)), icon: const Icon(CupertinoIcons.chevron_right)),
             ]),
             Row(children: [
               for (final w in weekdaysShortUz)
@@ -270,7 +271,11 @@ class _CalendarTabState extends State<_CalendarTab> {
             child: AppCard(
               onTap: () => openEventForm(context, event: e),
               child: Row(children: [
-                Bubble(emoji: switch (e.type) { EventKind.birthday => '🎂', EventKind.meeting => '🤝', EventKind.event => '📅' }, color: AppColors.goal),
+                IconTile(
+                  icon: switch (e.type) { EventKind.birthday => CupertinoIcons.gift_fill, EventKind.meeting => CupertinoIcons.person_2_fill, EventKind.event => CupertinoIcons.calendar },
+                  color: switch (e.type) { EventKind.birthday => AppColors.habit, EventKind.meeting => AppColors.task, EventKind.event => AppColors.expense },
+                  size: 42,
+                ),
                 Gap.s,
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -362,7 +367,7 @@ class _HabitsTab extends StatelessWidget {
                               border: sameDay(d, now) ? Border.all(color: AppColors.habit, width: 1.5) : null,
                             ),
                             child: h.isDone(d)
-                                ? const Icon(Icons.check_rounded, size: 18, color: Colors.white)
+                                ? const Icon(CupertinoIcons.checkmark, size: 18, color: Colors.white)
                                 : Text('${d.day}', style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
                           ),
                         ]),

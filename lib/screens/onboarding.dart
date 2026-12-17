@@ -1,8 +1,10 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/format.dart';
 import '../core/theme.dart';
+import '../widgets/common.dart';
 import '../services/notifications.dart';
 import '../state/store.dart';
 
@@ -35,10 +37,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     const features = [
-      ('🎙️', 'Gapiring — yozib qo\'yamiz', '«Taksi 15 ming» deng, qolganini AI to\'ldiradi'),
-      ('🧾', 'Chekni suratga oling', 'Summa va toifa avtomatik aniqlanadi'),
-      ('📶', 'Internetsiz ishlaydi', 'Hammasi telefonda, internet bo\'lsa — sinxron'),
-      ('⏰', 'Vaqtida eslatamiz', 'Vazifa, qarz muddati, tug\'ilgan kunlar'),
+      (CupertinoIcons.waveform, Color(0xFF007AFF), 'Ayting — biz yozamiz', '«Kofe 25 ming» deng, summa va toifa o\'zi tushadi'),
+      (CupertinoIcons.doc_text_viewfinder, Color(0xFF34C759), 'Chekni suratga oling', 'Summa va toifani avtomatik aniqlaymiz'),
+      (CupertinoIcons.wifi_slash, Color(0xFF5856D6), 'Internetsiz ham ishlaydi', 'Ma\'lumotlar telefonda, internet bo\'lsa sinxronlanadi'),
+      (CupertinoIcons.bell_fill, Color(0xFFFF9500), 'O\'z vaqtida eslatamiz', 'Vazifalar, qarz muddatlari va tug\'ilgan kunlar'),
     ];
     return Scaffold(
       body: SafeArea(
@@ -48,14 +50,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Container(
               width: 64,
               height: 64,
-              decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(20)),
+              decoration: BoxDecoration(gradient: AppColors.cardGradient, borderRadius: BorderRadius.circular(16)),
               alignment: Alignment.center,
-              child: const Icon(Icons.account_balance_wallet_rounded, size: 34, color: AppColors.onAccent),
+              child: const Icon(CupertinoIcons.creditcard_fill, size: 32, color: Colors.white),
             ),
             Gap.m,
-            Text('Hamyon', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppColors.accent)),
+            Text('Hamyon', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.primary)),
             Gap.xs,
-            Text('Pul, qarz va ishlar —\nbitta daftarda.', style: Theme.of(context).textTheme.headlineMedium),
+            Text('Pul, qarz va ishlar —\nbitta daftarda.', style: Theme.of(context).textTheme.headlineLarge),
             Gap.s,
             Text('Hamyon xarajatlaringizni, qarzlaringizni, omboringizni va rejalaringizni bir joyda yuritadi.',
                 style: TextStyle(color: muted, height: 1.45, fontSize: 15)),
@@ -64,12 +66,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 14),
                 child: Row(children: [
-                  Text(f.$1, style: const TextStyle(fontSize: 26)),
+                  IconTile(icon: f.$1, color: f.$2, size: 40),
                   Gap.m,
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(f.$2, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                      Text(f.$3, style: TextStyle(color: muted, fontSize: 13)),
+                      Text(f.$3, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+                      Text(f.$4, style: TextStyle(color: muted, fontSize: 13)),
                     ]),
                   ),
                 ]),
@@ -78,7 +80,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             TextField(
               controller: _name,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(hintText: 'Ismingiz', prefixIcon: Icon(Icons.person_outline_rounded)),
+              decoration: const InputDecoration(hintText: 'Ismingiz', prefixIcon: Icon(CupertinoIcons.person)),
             ),
             Gap.m,
             Wrap(

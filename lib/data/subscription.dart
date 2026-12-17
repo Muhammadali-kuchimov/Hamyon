@@ -14,6 +14,9 @@ class Subscription {
     this.trialEndsAt,
   });
 
+  bool get isTrialActive =>
+      trialEndsAt != null && trialEndsAt!.isAfter(DateTime.now());
+
   bool get isPremium {
     final now = DateTime.now();
 

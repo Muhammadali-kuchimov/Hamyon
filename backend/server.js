@@ -8,6 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { parse } = require("./parser");
+const { verifySubscription } = require("./subscriptions");
 const billing = require("./billing");
 
 const PORT = parseInt(process.env.PORT || "8080", 10);
@@ -18,7 +19,7 @@ const MAX_BODY = 8 * 1024 * 1024;
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
-const KINDS = new Set(["txn", "category", "debt", "goal", "habit", "task", "product", "stock", "event"]);
+const KINDS = new Set(["txn", "category", "account", "transfer", "debt", "goal", "habit", "task", "product", "stock", "event"]);
 const cache = new Map();
 
 function userFile(token) {
@@ -213,6 +214,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === "/sync") return send(res, 200, sync(token, body));
     if (url.pathname === "/ai/parse") return send(res, 200, parse(String(body.text || ""), body.now ? new Date(body.now) : new Date()));
+    if (url.pathname === "/subscription/verify") { const r = await verifySubscription(body); return send(res, r.status, r.body); }
     if (url.pathname === "/ai/receipt") { const [code, obj] = await receipt(body); return send(res, code, obj); }
     return send(res, 404, { error: "not_found" });
   } catch (e) {

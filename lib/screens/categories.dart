@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -28,10 +29,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Toifalar va byudjet')),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: AppColors.accent,
-        foregroundColor: AppColors.onAccent,
         onPressed: () => openCategoryForm(context, type: type),
-        child: const Icon(Icons.add_rounded),
+        child: const Icon(CupertinoIcons.add),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 100),
@@ -51,7 +50,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 onTap: () => openCategoryForm(context, category: c),
                 child: Column(children: [
                   Row(children: [
-                    Bubble(emoji: c.emoji, color: Color(c.color)),
+                    CategoryIcon(c),
                     Gap.s,
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -64,13 +63,13 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                         ),
                       ]),
                     ),
-                    Icon(Icons.edit_outlined, color: muted, size: 20),
+                    Icon(CupertinoIcons.pencil, color: muted, size: 20),
                   ]),
                   if (c.monthlyLimit > 0) ...[
                     Gap.s,
                     Bar(
                       value: (spent[c.id] ?? 0) / c.monthlyLimit,
-                      color: (spent[c.id] ?? 0) > c.monthlyLimit ? AppColors.expense : Color(c.color),
+                      color: (spent[c.id] ?? 0) > c.monthlyLimit ? AppColors.expense : Color(c.tone),
                     ),
                   ],
                 ]),

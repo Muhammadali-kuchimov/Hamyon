@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -9,6 +10,7 @@ import '../core/theme.dart';
 import '../data/models.dart';
 import '../state/store.dart';
 import '../widgets/common.dart';
+import 'accounts.dart';
 import 'categories.dart';
 import 'forms.dart';
 
@@ -66,26 +68,33 @@ class _FinanceScreenState extends State<FinanceScreen> {
                       ? TextField(
                           autofocus: true,
                           onChanged: (v) => setState(() => _query = v),
-                          decoration: const InputDecoration(hintText: 'Qidirish…', prefixIcon: Icon(Icons.search_rounded)),
+                          decoration: const InputDecoration(hintText: 'Qidirish…', prefixIcon: Icon(CupertinoIcons.search)),
                         )
-                      : Text('Moliya', style: Theme.of(context).textTheme.headlineMedium),
+                      : Text('Moliya', style: Theme.of(context).textTheme.headlineLarge),
                 ),
                 IconButton(
                   onPressed: () => setState(() {
                     _searching = !_searching;
                     if (!_searching) _query = '';
                   }),
-                  icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded),
+                  icon: Icon(_searching ? CupertinoIcons.xmark : CupertinoIcons.search),
+                ),
+                IconButton(
+                  tooltip: "Hisoblar va o'tkazmalar",
+                  onPressed: () => push(context, const AccountsScreen()),
+                  icon: const Icon(Icons.account_balance_rounded),
                 ),
                 IconButton(
                   tooltip: 'Toifalar va byudjet',
                   onPressed: () => push(context, const CategoriesScreen()),
-                  icon: const Icon(Icons.tune_rounded),
+                  icon: const Icon(CupertinoIcons.slider_horizontal_3),
                 ),
               ]),
               Gap.s,
+              const AccountsStrip(),
+              Gap.s,
               Row(children: [
-                IconButton.filledTonal(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left_rounded)),
+                IconButton.filledTonal(onPressed: () => _shift(-1), icon: const Icon(CupertinoIcons.chevron_left)),
                 Expanded(
                   child: Text(
                     '${monthsUz[_month.month - 1]} ${_month.year}',
@@ -93,7 +102,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
-                IconButton.filledTonal(onPressed: isThisMonth ? null : () => _shift(1), icon: const Icon(Icons.chevron_right_rounded)),
+                IconButton.filledTonal(onPressed: isThisMonth ? null : () => _shift(1), icon: const Icon(CupertinoIcons.chevron_right)),
               ]),
               Gap.s,
               Row(children: [
@@ -129,7 +138,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: InputChip(
-                      label: Text('${store.categoryOf(_category!).emoji} ${store.categoryOf(_category!).name}'),
+                      avatar: CategoryIcon(store.categoryOf(_category!), size: 22),
+                      label: Text(store.categoryOf(_category!).name),
                       onDeleted: () => setState(() => _category = null),
                     ),
                   ),
@@ -221,7 +231,7 @@ class _CategoryChart extends StatelessWidget {
                   for (final e in entries)
                     PieChartSectionData(
                       value: e.value,
-                      color: Color(store.categoryOf(e.key).color),
+                      color: Color(store.categoryOf(e.key).tone),
                       radius: selected == e.key ? 24 : 18,
                       showTitle: false,
                     ),
@@ -243,7 +253,7 @@ class _CategoryChart extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(children: [
-                      Container(width: 10, height: 10, decoration: BoxDecoration(color: Color(store.categoryOf(e.key).color), shape: BoxShape.circle)),
+                      Container(width: 10, height: 10, decoration: BoxDecoration(color: Color(store.categoryOf(e.key).tone), shape: BoxShape.circle)),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(store.categoryOf(e.key).name,
