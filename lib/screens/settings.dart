@@ -6,8 +6,8 @@ import 'package:provider/provider.dart';
 import '../core/format.dart';
 import '../core/theme.dart';
 import '../services/notifications.dart';
-import 'paywall.dart';
 import '../state/store.dart';
+import 'subscription_screen.dart';
 import '../widgets/common.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -59,7 +59,7 @@ class SettingsScreen extends StatelessWidget {
               leading: ic(CupertinoIcons.star_fill, const Color(0xFFFFB300)),
               title: 'Hamyon Premium',
               value: store.isPremium ? 'Faol' : "Yo'q",
-              onTap: () => push(context, const PaywallScreen()),
+              onTap: () => push(context, const SubscriptionScreen()),
             ),
           ]),
           GroupedSection(header: "Ko'rinish", children: [

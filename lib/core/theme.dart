@@ -134,7 +134,8 @@ ThemeData buildTheme(Brightness b) {
     ),
     cardTheme: CardThemeData(
       color: surface,
-      elevation: 0,
+      elevation: dark ? 0 : 1,
+      shadowColor: Colors.black.withValues(alpha: 0.035),
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),

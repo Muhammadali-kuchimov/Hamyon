@@ -4,7 +4,14 @@ name: APK
 on:
   push:
     branches: [main]
+  pull_request:
+    types: [opened, reopened, synchronize]
+    branches: [main]
   workflow_dispatch:
+
+concurrency:
+  group: hamyon-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   android:
@@ -20,6 +27,7 @@ jobs:
           channel: stable
           cache: true
       - run: python3 tool/setup.py
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter test
       - run: flutter build apk --release --split-per-abi
       - uses: actions/upload-artifact@v4
@@ -34,5 +42,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - run: npm install --no-package-lock --no-audit --no-fund
+        working-directory: backend
       - run: npm test
         working-directory: backend
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: python3 tool/setup.py
+      - run: flutter test
+      - run: flutter build ios --release --no-codesign
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hamyon-ios-app
+          path: build/ios/iphoneos/Runner.app
