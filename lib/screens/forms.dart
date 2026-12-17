@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -13,7 +14,7 @@ Widget _header(BuildContext context, String title, {VoidCallback? onDelete}) => 
       child: Row(children: [
         Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
         if (onDelete != null)
-          IconButton(onPressed: onDelete, icon: const Icon(Icons.delete_outline_rounded, color: AppColors.expense)),
+          IconButton(onPressed: onDelete, icon: const Icon(CupertinoIcons.trash, color: AppColors.expense)),
       ]),
     );
 
@@ -154,7 +155,7 @@ class _TxnFormState extends State<TxnForm> {
           children: [
             for (final c in cats)
               ChoiceChip(
-                avatar: Text(c.emoji),
+                avatar: CategoryIcon(c, size: 22),
                 label: Text(c.name),
                 selected: t.categoryId == c.id,
                 onSelected: (_) => setState(() => t.categoryId = c.id),
@@ -165,7 +166,7 @@ class _TxnFormState extends State<TxnForm> {
         TextField(controller: _note, decoration: const InputDecoration(hintText: 'Izoh (ixtiyoriy)')),
         Gap.s,
         PickTile(
-          icon: Icons.calendar_today_rounded,
+          icon: CupertinoIcons.calendar_today,
           label: fmtDue(t.dateTime),
           onTap: () async {
             final d = await pickDateTime(context, t.dateTime);
@@ -248,7 +249,7 @@ class _DebtFormState extends State<DebtForm> {
         TextField(
           controller: _person,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'Ism', prefixIcon: Icon(Icons.person_outline_rounded)),
+          decoration: const InputDecoration(hintText: 'Ism', prefixIcon: Icon(CupertinoIcons.person)),
         ),
         Gap.s,
         AmountField(controller: _amount, currency: d.currency, autofocus: widget.isNew && d.person.isNotEmpty && d.amount == 0),
@@ -256,11 +257,11 @@ class _DebtFormState extends State<DebtForm> {
         TextField(controller: _note, decoration: const InputDecoration(hintText: 'Izoh (ixtiyoriy)')),
         Gap.s,
         PickTile(
-          icon: Icons.event_available_rounded,
+          icon: CupertinoIcons.calendar_badge_plus,
           label: d.dueDate == null ? 'Qaytarish muddati (ixtiyoriy)' : 'Muddat: ${fmtDate(DateTime.fromMillisecondsSinceEpoch(d.dueDate!))}',
           trailing: d.dueDate == null
               ? null
-              : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => d.dueDate = null)),
+              : IconButton(icon: const Icon(CupertinoIcons.xmark), onPressed: () => setState(() => d.dueDate = null)),
           onTap: () async {
             final now = DateTime.now();
             final p = await pickDateTime(context, now.add(const Duration(days: 7)), withTime: false);
@@ -288,7 +289,7 @@ Future<void> openRepay(BuildContext context, Debt d, {double? amount}) async {
     ]),
   );
   final v = parseAmountInput(c.text);
-  c.dispose();
+  disposeLater(c);
   if (ok == true && v != null && v > 0 && context.mounted) {
     await context.read<Store>().repayDebt(d, v);
   }
@@ -344,7 +345,7 @@ class _TaskFormState extends State<TaskForm> {
           controller: _title,
           autofocus: widget.isNew && t.title.isEmpty,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(hintText: 'Masalan: Bankka borish'),
+          decoration: const InputDecoration(hintText: 'Masalan: Dorixonaga borish'),
         ),
         Gap.m,
         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -353,9 +354,9 @@ class _TaskFormState extends State<TaskForm> {
         ]),
         Gap.s,
         PickTile(
-          icon: Icons.alarm_rounded,
+          icon: CupertinoIcons.alarm,
           label: t.due == null ? 'Vaqt belgilash' : fmtDue(t.due!),
-          trailing: t.due == null ? null : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => t.dueAt = null)),
+          trailing: t.due == null ? null : IconButton(icon: const Icon(CupertinoIcons.xmark), onPressed: () => setState(() => t.dueAt = null)),
           onTap: () async {
             final d = await pickDateTime(context, t.due ?? DateTime.now().add(const Duration(hours: 1)));
             if (d != null) setState(() => t.dueAt = d.millisecondsSinceEpoch);
@@ -434,12 +435,12 @@ class _GoalFormState extends State<GoalForm> {
           ChoiceChip(label: Text(e, style: const TextStyle(fontSize: 18)), selected: g.emoji == e, onSelected: (_) => setState(() => g.emoji = e)),
       ]),
       Gap.m,
-      TextField(controller: _title, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(hintText: "Masalan: To'y uchun")),
+      TextField(controller: _title, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(hintText: 'Masalan: Yangi noutbuk')),
       Gap.s,
       AmountField(controller: _target, currency: cur, hint: 'Kerakli summa'),
       Gap.s,
       PickTile(
-        icon: Icons.flag_rounded,
+        icon: CupertinoIcons.flag_fill,
         label: g.deadline == null ? 'Muddat (ixtiyoriy)' : 'Muddat: ${fmtDate(DateTime.fromMillisecondsSinceEpoch(g.deadline!))}',
         onTap: () async {
           final d = await pickDateTime(context, DateTime.now().add(const Duration(days: 90)), withTime: false);
@@ -465,7 +466,7 @@ Future<void> openGoalDeposit(BuildContext context, Goal g, {bool withdraw = fals
     ]),
   );
   final v = parseAmountInput(c.text);
-  c.dispose();
+  disposeLater(c);
   if (ok == true && v != null && v > 0) {
     g.saved = (g.saved + (withdraw ? -v : v)).clamp(0, double.infinity).toDouble();
     await store.save(g);
@@ -489,14 +490,14 @@ Future<void> openHabitForm(BuildContext context, {Habit? habit}) async {
             ChoiceChip(label: Text(e, style: const TextStyle(fontSize: 18)), selected: h.emoji == e, onSelected: (_) => setS(() => h.emoji = e)),
         ]),
         Gap.m,
-        TextField(controller: c, autofocus: habit == null, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(hintText: 'Masalan: 20 bet kitob o\'qish')),
+        TextField(controller: c, autofocus: habit == null, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(hintText: 'Masalan: Har kuni 10 000 qadam')),
         Gap.l,
         FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Saqlash')),
       ]),
     ),
   );
   final title = c.text.trim();
-  c.dispose();
+  disposeLater(c);
   if (ok == true && title.isNotEmpty && context.mounted) {
     h.title = title;
     await context.read<Store>().save(h);
@@ -527,7 +528,7 @@ Future<void> openEventForm(BuildContext context, {CalEvent? event, DateTime? day
         TextField(controller: c, autofocus: event == null, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(hintText: e.type == EventKind.birthday ? 'Kimning?' : 'Nomi')),
         Gap.s,
         PickTile(
-          icon: Icons.schedule_rounded,
+          icon: CupertinoIcons.clock,
           label: e.type == EventKind.birthday ? fmtDate(e.dateTime, withYear: true) : fmtDue(e.dateTime),
           onTap: () async {
             final p = await pickDateTime(ctx, e.dateTime, withTime: e.type != EventKind.birthday);
@@ -542,7 +543,7 @@ Future<void> openEventForm(BuildContext context, {CalEvent? event, DateTime? day
     ),
   );
   final title = c.text.trim();
-  c.dispose();
+  disposeLater(c);
   if (ok == true && title.isNotEmpty && context.mounted) {
     e.title = title;
     await context.read<Store>().save(e);
@@ -577,7 +578,7 @@ Future<void> openCategoryForm(BuildContext context, {TxnCategory? category, TxnT
               child: CircleAvatar(
                 radius: 16,
                 backgroundColor: Color(col),
-                child: cat.color == col ? const Icon(Icons.check_rounded, size: 18, color: Colors.black) : null,
+                child: cat.color == col ? const Icon(CupertinoIcons.checkmark, size: 18, color: Colors.black) : null,
               ),
             ),
         ]),
@@ -598,7 +599,7 @@ Future<void> openCategoryForm(BuildContext context, {TxnCategory? category, TxnT
     cat.monthlyLimit = parseAmountInput(limit.text) ?? 0;
     await store.save(cat);
   }
-  name.dispose();
-  emoji.dispose();
-  limit.dispose();
+  disposeLater(name);
+  disposeLater(emoji);
+  disposeLater(limit);
 }

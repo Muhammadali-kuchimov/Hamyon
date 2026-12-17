@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -18,10 +19,8 @@ class GoalsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Maqsadlar')),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: AppColors.accent,
-        foregroundColor: AppColors.onAccent,
         onPressed: () => openGoalForm(context),
-        child: const Icon(Icons.add_rounded),
+        child: const Icon(CupertinoIcons.add),
       ),
       body: goals.isEmpty
           ? EmptyState(

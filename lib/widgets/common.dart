@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -6,9 +7,12 @@ import '../core/format.dart';
 import '../core/theme.dart';
 import '../data/models.dart';
 import '../state/store.dart';
+import 'glass.dart';
+
+export 'glass.dart';
 
 Future<T?> push<T>(BuildContext context, Widget page) =>
-    Navigator.of(context).push<T>(MaterialPageRoute(builder: (_) => page));
+    Navigator.of(context).push<T>(CupertinoPageRoute(builder: (_) => page));
 
 void toast(BuildContext context, String text) {
   ScaffoldMessenger.of(context)
@@ -17,22 +21,28 @@ void toast(BuildContext context, String text) {
 }
 
 Future<bool> confirm(BuildContext context, String title, {String? body, String ok = "O'chirish"}) async {
-  final r = await showDialog<bool>(
+  final r = await showCupertinoDialog<bool>(
     context: context,
-    builder: (c) => AlertDialog(
-      title: Text(title),
-      content: body == null ? null : Text(body),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Bekor qilish')),
-        TextButton(
-          onPressed: () => Navigator.pop(c, true),
-          child: Text(ok, style: const TextStyle(color: AppColors.expense, fontWeight: FontWeight.w700)),
-        ),
-      ],
+    barrierDismissible: true,
+    builder: (c) => CupertinoTheme(
+      data: CupertinoThemeData(brightness: Theme.of(context).brightness),
+      child: CupertinoAlertDialog(
+        title: Text(title),
+        content: body == null ? null : Padding(padding: const EdgeInsets.only(top: 4), child: Text(body)),
+        actions: [
+          CupertinoDialogAction(onPressed: () => Navigator.pop(c, false), child: const Text('Bekor qilish')),
+          CupertinoDialogAction(isDestructiveAction: true, onPressed: () => Navigator.pop(c, true), child: Text(ok)),
+        ],
+      ),
     ),
   );
   return r ?? false;
 }
+
+/// Sheet yopilgach ham uning yopilish animatsiyasi va klaviatura yopilishi bir necha
+/// kadr davom etadi; shu paytda TextField controller'ni hali ishlatadi. Shuning uchun
+/// funksiya ichida yaratilgan controller'larni darhol emas, animatsiyadan keyin yo'q qilamiz.
+void disposeLater(ChangeNotifier c) => Future.delayed(const Duration(seconds: 1), c.dispose);
 
 /// Pastdan chiquvchi forma uchun umumiy o'ram.
 Future<T?> showSheet<T>(BuildContext context, Widget child) => showModalBottomSheet<T>(
@@ -60,25 +70,23 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final r = BorderRadius.circular(22);
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        decoration: BoxDecoration(
-          color: gradient == null ? (color ?? cs.surface) : null,
-          gradient: gradient,
-          borderRadius: r,
-          border: gradient == null ? Border.all(color: cs.outline) : null,
-        ),
-        child: InkWell(
-          borderRadius: r,
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: Padding(padding: padding, child: child),
-        ),
+    final content = Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: r,
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: Padding(padding: padding, child: child),
       ),
     );
+    if (gradient != null) {
+      return DecoratedBox(decoration: BoxDecoration(gradient: gradient, borderRadius: r), child: content);
+    }
+    if (color != null) {
+      return Glass(radius: r, child: DecoratedBox(decoration: BoxDecoration(color: color, borderRadius: r), child: content));
+    }
+    return Glass(radius: r, child: content);
   }
 }
 
@@ -94,7 +102,7 @@ class Bubble extends StatelessWidget {
         width: size,
         height: size,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(size * 0.36)),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(size * 0.30)),
         child: emoji != null
             ? Text(emoji!, style: TextStyle(fontSize: size * 0.46))
             : Icon(icon, color: color, size: size * 0.5),
@@ -109,14 +117,19 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 22, 4, 10),
+        padding: const EdgeInsets.fromLTRB(4, 26, 4, 10),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+            Expanded(child: Text(text, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
             if (action != null)
               GestureDetector(
                 onTap: onAction,
-                child: Text(action!, style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700)),
+                behavior: HitTestBehavior.opaque,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(action!, style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 15, fontWeight: FontWeight.w500)),
+                  Icon(CupertinoIcons.chevron_right, size: 14, color: Theme.of(context).colorScheme.primary),
+                ]),
               ),
           ],
         ),
@@ -125,20 +138,27 @@ class SectionTitle extends StatelessWidget {
 
 class EmptyState extends StatelessWidget {
   final String emoji;
+  final IconData? icon;
   final String title;
   final String? subtitle;
   final String? action;
   final VoidCallback? onAction;
-  const EmptyState({super.key, required this.emoji, required this.title, this.subtitle, this.action, this.onAction});
+  const EmptyState({super.key, required this.emoji, this.icon, required this.title, this.subtitle, this.action, this.onAction});
 
   @override
   Widget build(BuildContext context) {
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    final cs = Theme.of(context).colorScheme;
+    final muted = cs.onSurfaceVariant;
+    final glyph = icon ?? _emptyIcons[emoji] ?? CupertinoIcons.sparkles;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
+      padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 24),
       child: Column(
         children: [
-          Text(emoji, style: const TextStyle(fontSize: 52)),
+          Glass(
+            radius: BorderRadius.circular(40),
+            tint: cs.primary,
+            child: SizedBox(width: 80, height: 80, child: Icon(glyph, size: 38, color: Colors.white)),
+          ),
           Gap.m,
           Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
           if (subtitle != null) ...[
@@ -147,7 +167,7 @@ class EmptyState extends StatelessWidget {
           ],
           if (action != null) ...[
             Gap.l,
-            FilledButton.icon(onPressed: onAction, icon: const Icon(Icons.add_rounded), label: Text(action!)),
+            FilledButton.icon(onPressed: onAction, icon: const Icon(CupertinoIcons.add), label: Text(action!)),
           ],
         ],
       ),
@@ -237,16 +257,16 @@ class TxnTile extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
         child: Row(
           children: [
-            Bubble(emoji: c.emoji, color: Color(c.color)),
+            CategoryIcon(c),
             Gap.s,
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(t.note.isEmpty ? c.name : t.note, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                  Text(t.note.isEmpty ? c.name : t.note, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16, letterSpacing: -0.3)),
                   const SizedBox(height: 2),
                   Text('${c.name} · ${fmtTime(t.dateTime)}$acc$sourceIcon', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: muted, fontSize: 13)),
                 ],
@@ -254,7 +274,7 @@ class TxnTile extends StatelessWidget {
             ),
             Text(
               fmtMoney(t.isIncome ? t.amount : -t.amount, t.currency, sign: true),
-              style: TextStyle(fontWeight: FontWeight.w700, color: t.isIncome ? AppColors.income : null),
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, letterSpacing: -0.2, color: t.isIncome ? AppColors.income : null),
             ),
           ],
         ),
@@ -272,7 +292,7 @@ List<Widget> groupByDay<T>(List<T> items, DateTime Function(T) dateOf, Widget Fu
     if (cur == null) return;
     final d = cur;
     out.add(header?.call(d, bucket) ??
-        Padding(padding: const EdgeInsets.fromLTRB(4, 18, 4, 4), child: Text(fmtDayLabel(d), style: const TextStyle(fontWeight: FontWeight.w700))));
+        Padding(padding: const EdgeInsets.fromLTRB(4, 18, 4, 4), child: Text(fmtDayLabel(d).toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13, color: Color(0xFF8E8E93), letterSpacing: 0.1))));
     out.addAll(bucket.map(build));
   }
 
@@ -298,22 +318,39 @@ class SegmentTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final thumb = dark ? const Color(0xFF636366) : Colors.white;
     return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: cs.surfaceContainerHighest, borderRadius: BorderRadius.circular(16)),
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+          color: dark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(12)),
       child: Row(
         children: [
           for (var i = 0; i < labels.length; i++)
             Expanded(
               child: GestureDetector(
-                onTap: () => onChanged(i),
+                onTap: () {
+                  if (i != index) HapticFeedback.selectionClick();
+                  onChanged(i);
+                },
+                behavior: HitTestBehavior.opaque,
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  padding: const EdgeInsets.symmetric(vertical: 8),
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: i == index ? cs.primary : Colors.transparent, borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(
+                    color: i == index ? thumb : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                    boxShadow: i == index && !dark
+                        ? [BoxShadow(color: Colors.black.withValues(alpha: 0.10), blurRadius: 6, offset: const Offset(0, 2))]
+                        : null,
+                  ),
                   child: Text(labels[i],
-                      style: TextStyle(fontWeight: FontWeight.w700, color: i == index ? cs.onPrimary : cs.onSurfaceVariant)),
+                      style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: i == index ? FontWeight.w600 : FontWeight.w500,
+                          color: i == index ? cs.onSurface : cs.onSurface.withValues(alpha: 0.75))),
                 ),
               ),
             ),
@@ -323,17 +360,51 @@ class SegmentTabs extends StatelessWidget {
   }
 }
 
+/// iOS uslubidagi g'ildirakli sana/vaqt tanlagich (pastdan chiqadi).
 Future<DateTime?> pickDateTime(BuildContext context, DateTime initial, {bool withTime = true}) async {
-  final d = await showDatePicker(
+  var value = initial;
+  final cs = Theme.of(context).colorScheme;
+  final ok = await showModalBottomSheet<bool>(
     context: context,
-    initialDate: initial,
-    firstDate: DateTime(2015),
-    lastDate: DateTime(2100),
+    showDragHandle: false,
+    backgroundColor: cs.surface,
+    builder: (c) => SafeArea(
+      top: false,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+          child: Row(children: [
+            CupertinoButton(onPressed: () => Navigator.pop(c, false), child: const Text('Bekor qilish')),
+            const Spacer(),
+            CupertinoButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Tayyor', style: TextStyle(fontWeight: FontWeight.w600)),
+            ),
+          ]),
+        ),
+        SizedBox(
+          height: 230,
+          child: CupertinoTheme(
+            data: CupertinoThemeData(
+              brightness: Theme.of(context).brightness,
+              textTheme: CupertinoTextThemeData(dateTimePickerTextStyle: TextStyle(fontSize: 21, color: cs.onSurface)),
+            ),
+            child: CupertinoDatePicker(
+              initialDateTime: initial,
+              minimumDate: DateTime(2015),
+              maximumDate: DateTime(2100, 12, 31),
+              use24hFormat: true,
+              mode: withTime ? CupertinoDatePickerMode.dateAndTime : CupertinoDatePickerMode.date,
+              onDateTimeChanged: (d) => value = d,
+            ),
+          ),
+        ),
+        Gap.s,
+      ]),
+    ),
   );
-  if (d == null) return null;
-  if (!withTime || !context.mounted) return DateTime(d.year, d.month, d.day, initial.hour, initial.minute);
-  final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(initial));
-  return DateTime(d.year, d.month, d.day, t?.hour ?? initial.hour, t?.minute ?? initial.minute);
+  if (ok != true) return null;
+  return withTime ? value : DateTime(value.year, value.month, value.day, initial.hour, initial.minute);
 }
 
 class PickTile extends StatelessWidget {
@@ -346,22 +417,154 @@ class PickTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Material(
-      color: cs.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(14),
+      color: dark ? Colors.white.withValues(alpha: 0.08) : Colors.white.withValues(alpha: 0.75),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           child: Row(children: [
-            Icon(icon, size: 20, color: cs.onSurfaceVariant),
+            Icon(icon, size: 20, color: cs.primary),
             Gap.s,
-            Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600))),
-            trailing ?? Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
+            Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w500))),
+            trailing ?? Icon(CupertinoIcons.chevron_right, size: 16, color: cs.onSurfaceVariant.withValues(alpha: 0.6)),
           ]),
         ),
       ),
     );
   }
 }
+
+/// iOS "Sozlamalar" uslubidagi rangli kvadrat ikonka.
+class IconTile extends StatelessWidget {
+  final IconData? icon;
+  final String? emoji;
+  final Color color;
+  final double size;
+  const IconTile({super.key, this.icon, this.emoji, required this.color, this.size = 30});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(size * 0.24)),
+        child: emoji != null
+            ? Text(emoji!, style: TextStyle(fontSize: size * 0.55))
+            : Icon(icon, color: Colors.white, size: size * 0.6),
+      );
+}
+
+/// iOS "inset grouped" ro'yxati: oq kartochka, ichida ingichka ajratgichlar.
+class GroupedSection extends StatelessWidget {
+  final String? header;
+  final String? footer;
+  final List<Widget> children;
+  final double dividerIndent;
+  const GroupedSection({super.key, this.header, this.footer, required this.children, this.dividerIndent = 58});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final muted = TextStyle(color: cs.onSurfaceVariant, fontSize: 13, letterSpacing: -0.1);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (header != null) Padding(padding: const EdgeInsets.fromLTRB(16, 22, 16, 7), child: Text(header!.toUpperCase(), style: muted)),
+      Glass(
+        radius: BorderRadius.circular(20),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(children: [
+            for (var i = 0; i < children.length; i++) ...[
+              children[i],
+              if (i != children.length - 1) Divider(indent: dividerIndent, height: 0.5),
+            ],
+          ]),
+        ),
+      ),
+      if (footer != null) Padding(padding: const EdgeInsets.fromLTRB(16, 7, 16, 0), child: Text(footer!, style: muted)),
+    ]);
+  }
+}
+
+/// Guruhdagi bitta qator (ikonka · sarlavha · izoh · o'q).
+class GroupedTile extends StatelessWidget {
+  final Widget? leading;
+  final String title;
+  final String? subtitle;
+  final String? value;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final Color? titleColor;
+  const GroupedTile({super.key, this.leading, required this.title, this.subtitle, this.value, this.trailing, this.onTap, this.titleColor});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 50),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          child: Row(children: [
+            if (leading != null) ...[leading!, const SizedBox(width: 14)],
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(title, style: TextStyle(fontSize: 17, letterSpacing: -0.4, color: titleColor ?? cs.onSurface)),
+                if (subtitle != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Text(subtitle!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
+                  ),
+              ]),
+            ),
+            if (value != null) Padding(padding: const EdgeInsets.only(left: 8), child: Text(value!, style: TextStyle(fontSize: 17, color: cs.onSurfaceVariant))),
+            if (trailing != null)
+              trailing!
+            else if (onTap != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: Icon(CupertinoIcons.chevron_right, size: 16, color: cs.onSurfaceVariant.withValues(alpha: 0.55)),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// iOS "action sheet" orqali variant tanlash.
+Future<T?> pickOption<T>(BuildContext context, String title, List<(T, String)> options, T current) {
+  return showCupertinoModalPopup<T>(
+    context: context,
+    builder: (c) => CupertinoTheme(
+      data: CupertinoThemeData(brightness: Theme.of(context).brightness),
+      child: CupertinoActionSheet(
+        title: Text(title),
+        actions: [
+          for (final o in options)
+            CupertinoActionSheetAction(
+              isDefaultAction: o.$1 == current,
+              onPressed: () => Navigator.pop(c, o.$1),
+              child: Text(o.$2),
+            ),
+        ],
+        cancelButton: CupertinoActionSheetAction(onPressed: () => Navigator.pop(c), child: const Text('Bekor qilish')),
+      ),
+    ),
+  );
+}
+
+const Map<String, IconData> _emptyIcons = {
+  '🤝': CupertinoIcons.person_2_fill,
+  '🗂️': CupertinoIcons.tray_fill,
+  '🎯': CupertinoIcons.scope,
+  '✨': CupertinoIcons.wand_stars,
+  '📦': CupertinoIcons.cube_box_fill,
+  '✅': CupertinoIcons.checkmark_seal_fill,
+  '🔥': CupertinoIcons.flame_fill,
+  '📅': CupertinoIcons.calendar,
+};

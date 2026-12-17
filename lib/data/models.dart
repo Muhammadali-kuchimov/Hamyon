@@ -94,6 +94,9 @@ class TxnCategory implements Entity {
   @override
   String get kind => 'category';
 
+  /// Ko'rsatiladigan rang: eski standart ranglar iOS tizim ranglariga almashtiriladi.
+  int get tone => _legacyTones[color] ?? color;
+
   @override
   Map<String, dynamic> toMap() => {
         'name': name,
@@ -115,20 +118,20 @@ class TxnCategory implements Entity {
 
 /// Parser va AI qaytaradigan kalitlar bilan bir xil id'lar.
 List<TxnCategory> defaultCategories() => [
-      TxnCategory(id: 'food', name: 'Oziq-ovqat', emoji: '🍽️', type: TxnType.expense, color: 0xFFF97316),
-      TxnCategory(id: 'transport', name: 'Transport', emoji: '🚕', type: TxnType.expense, color: 0xFFFACC15),
-      TxnCategory(id: 'home', name: 'Uy va kommunal', emoji: '🏠', type: TxnType.expense, color: 0xFF38BDF8),
-      TxnCategory(id: 'phone', name: 'Aloqa', emoji: '📱', type: TxnType.expense, color: 0xFFA78BFA),
-      TxnCategory(id: 'shopping', name: 'Xaridlar', emoji: '🛍️', type: TxnType.expense, color: 0xFFF472B6),
-      TxnCategory(id: 'health', name: "Sog'liq", emoji: '💊', type: TxnType.expense, color: 0xFF34D399),
-      TxnCategory(id: 'education', name: "Ta'lim", emoji: '📚', type: TxnType.expense, color: 0xFF60A5FA),
-      TxnCategory(id: 'fun', name: 'Dam olish', emoji: '🎬', type: TxnType.expense, color: 0xFFE879F9),
-      TxnCategory(id: 'credit', name: 'Kredit', emoji: '🏦', type: TxnType.expense, color: 0xFFF87171),
-      TxnCategory(id: 'other', name: 'Boshqa', emoji: '📦', type: TxnType.expense, color: 0xFF94A3B8),
-      TxnCategory(id: 'salary', name: 'Oylik', emoji: '💼', type: TxnType.income, color: 0xFF22C55E),
-      TxnCategory(id: 'business', name: 'Savdo', emoji: '🏪', type: TxnType.income, color: 0xFF14B8A6),
-      TxnCategory(id: 'gift', name: "Sovg'a / bonus", emoji: '🎁', type: TxnType.income, color: 0xFFEAB308),
-      TxnCategory(id: 'other_income', name: 'Boshqa daromad', emoji: '💰', type: TxnType.income, color: 0xFF84CC16),
+      TxnCategory(id: 'food', name: 'Oziq-ovqat', emoji: '🍽️', type: TxnType.expense, color: 0xFFFF9500),
+      TxnCategory(id: 'transport', name: 'Transport', emoji: '🚕', type: TxnType.expense, color: 0xFF007AFF),
+      TxnCategory(id: 'home', name: 'Uy va kommunal', emoji: '🏠', type: TxnType.expense, color: 0xFF30B0C7),
+      TxnCategory(id: 'phone', name: 'Aloqa', emoji: '📱', type: TxnType.expense, color: 0xFF5856D6),
+      TxnCategory(id: 'shopping', name: 'Xaridlar', emoji: '🛍️', type: TxnType.expense, color: 0xFFFF2D55),
+      TxnCategory(id: 'health', name: "Sog'liq", emoji: '💊', type: TxnType.expense, color: 0xFFFF3B30),
+      TxnCategory(id: 'education', name: "Ta'lim", emoji: '📚', type: TxnType.expense, color: 0xFFAF52DE),
+      TxnCategory(id: 'fun', name: 'Dam olish', emoji: '🎬', type: TxnType.expense, color: 0xFF5AC8FA),
+      TxnCategory(id: 'credit', name: 'Kredit', emoji: '🏦', type: TxnType.expense, color: 0xFF636366),
+      TxnCategory(id: 'other', name: 'Boshqa', emoji: '📦', type: TxnType.expense, color: 0xFF8E8E93),
+      TxnCategory(id: 'salary', name: 'Oylik', emoji: '💼', type: TxnType.income, color: 0xFF34C759),
+      TxnCategory(id: 'business', name: 'Savdo', emoji: '🏪', type: TxnType.income, color: 0xFF00C7BE),
+      TxnCategory(id: 'gift', name: "Sovg'a / bonus", emoji: '🎁', type: TxnType.income, color: 0xFFFFB300),
+      TxnCategory(id: 'other_income', name: 'Boshqa daromad', emoji: '💰', type: TxnType.income, color: 0xFF30D158),
     ];
 
 // ───────────────────────── Hisoblar va o'tkazmalar ─────────────────────────
@@ -554,3 +557,21 @@ class CalEvent implements Entity {
         remind: m['remind'] != false,
       );
 }
+
+/// Avvalgi versiyadagi standart toifa ranglari → iOS tizim ranglari.
+const Map<int, int> _legacyTones = {
+  0xFFF97316: 0xFFFF9500,
+  0xFFFACC15: 0xFF007AFF,
+  0xFF38BDF8: 0xFF30B0C7,
+  0xFFA78BFA: 0xFF5856D6,
+  0xFFF472B6: 0xFFFF2D55,
+  0xFF34D399: 0xFFFF3B30,
+  0xFF60A5FA: 0xFFAF52DE,
+  0xFFE879F9: 0xFF5AC8FA,
+  0xFFF87171: 0xFF636366,
+  0xFF94A3B8: 0xFF8E8E93,
+  0xFF22C55E: 0xFF34C759,
+  0xFF14B8A6: 0xFF00C7BE,
+  0xFFEAB308: 0xFFFFB300,
+  0xFF84CC16: 0xFF30D158,
+};

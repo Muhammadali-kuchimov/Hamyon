@@ -27,6 +27,7 @@ class App extends StatelessWidget {
     return MaterialApp(
       title: 'Hamyon',
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const AppScrollBehavior(),
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
       themeMode: themeMode,

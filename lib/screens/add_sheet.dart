@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -109,7 +110,7 @@ Future<void> handleAddAction(BuildContext context, AddAction a) async {
     case ParsedKind.task:
       return openTaskForm(context, title: r.title, dueAt: r.dueAt, amount: r.amount);
     case ParsedKind.unknown:
-      toast(context, 'Tushunmadim. Masalan: «Taksi 15 ming» yoki «Ertaga soat 3 da bankka borish»');
+      toast(context, 'Tushunmadim. Masalan: «Kofe 25 ming» yoki «Ertaga soat 9 da dorixonaga borish»');
   }
 }
 
@@ -212,13 +213,13 @@ class _AddSheetState extends State<_AddSheet> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final manual = [
-      ('expense', 'Xarajat', Icons.north_east_rounded, AppColors.expense),
-      ('income', 'Daromad', Icons.south_west_rounded, AppColors.income),
-      ('transfer', "O'tkazma", Icons.compare_arrows_rounded, AppColors.goal),
-      ('debt', 'Qarz', Icons.swap_horiz_rounded, AppColors.debt),
-      ('task', 'Vazifa', Icons.alarm_rounded, AppColors.task),
-      ('event', 'Tadbir', Icons.event_rounded, AppColors.goal),
-      ('stock', 'Ombor', Icons.inventory_2_rounded, AppColors.stock),
+      ('expense', 'Xarajat', CupertinoIcons.arrow_up_right, AppColors.expense),
+      ('income', 'Daromad', CupertinoIcons.arrow_down_left, AppColors.income),
+      ('transfer', "O'tkazma", CupertinoIcons.arrow_right_arrow_left_circle, AppColors.goal),
+      ('debt', 'Qarz', CupertinoIcons.arrow_right_arrow_left, AppColors.debt),
+      ('task', 'Vazifa', CupertinoIcons.alarm, AppColors.task),
+      ('event', 'Tadbir', CupertinoIcons.calendar, AppColors.goal),
+      ('stock', 'Ombor', CupertinoIcons.cube_box_fill, AppColors.stock),
     ];
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
@@ -237,22 +238,22 @@ class _AddSheetState extends State<_AddSheet> {
                 height: _listening ? 132 : 112,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: _listening ? AppColors.expense : AppColors.accent,
+                  color: _listening ? AppColors.expense : cs.primary,
                   boxShadow: [
                     BoxShadow(
-                      color: (_listening ? AppColors.expense : AppColors.accent).withValues(alpha: 0.35),
+                      color: (_listening ? AppColors.expense : cs.primary).withValues(alpha: 0.35),
                       blurRadius: _listening ? 40 : 24,
                       spreadRadius: _listening ? 6 : 0,
                     ),
                   ],
                 ),
-                child: Icon(_listening ? Icons.stop_rounded : Icons.mic_rounded, size: 48, color: AppColors.onAccent),
+                child: Icon(_listening ? CupertinoIcons.stop_fill : CupertinoIcons.mic_fill, size: 48, color: AppColors.onAccent),
               ),
             ),
           ),
           Gap.s,
           Text(
-            _listening ? (_words.isEmpty ? 'Eshityapman…' : '«$_words»') : 'Bosing va gapiring',
+            _listening ? (_words.isEmpty ? 'Eshityapman…' : '«$_words»') : 'Bosing va ayting',
             textAlign: TextAlign.center,
             style: TextStyle(fontWeight: FontWeight.w600, color: _listening ? cs.onSurface : cs.onSurfaceVariant),
           ),
@@ -262,8 +263,8 @@ class _AddSheetState extends State<_AddSheet> {
             textInputAction: TextInputAction.send,
             onSubmitted: (s) => _submitText(s, 'text'),
             decoration: InputDecoration(
-              hintText: 'Yoki yozing: «Tushlik 45 ming»',
-              suffixIcon: IconButton(icon: const Icon(Icons.arrow_upward_rounded), onPressed: () => _submitText(_text.text, 'text')),
+              hintText: 'Yoki yozing: «Benzin 200 ming»',
+              suffixIcon: IconButton(icon: const Icon(CupertinoIcons.arrow_up), onPressed: () => _submitText(_text.text, 'text')),
             ),
           ),
           Gap.s,
@@ -273,7 +274,7 @@ class _AddSheetState extends State<_AddSheet> {
                 onPressed: _busy ? null : () => _photo(ImageSource.camera),
                 icon: _busy
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.photo_camera_outlined),
+                    : const Icon(CupertinoIcons.camera),
                 label: Text(_busy ? "O'qilmoqda…" : 'Chek surati'),
               ),
             ),
@@ -281,7 +282,7 @@ class _AddSheetState extends State<_AddSheet> {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: _busy ? null : () => _photo(ImageSource.gallery),
-                icon: const Icon(Icons.photo_library_outlined),
+                icon: const Icon(CupertinoIcons.photo_on_rectangle),
                 label: const Text('Galereya'),
               ),
             ),
@@ -293,7 +294,7 @@ class _AddSheetState extends State<_AddSheet> {
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            childAspectRatio: 1.25,
+            childAspectRatio: 1.1,
             children: [
               for (final m in manual)
                 AppCard(
@@ -302,33 +303,38 @@ class _AddSheetState extends State<_AddSheet> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Bubble(icon: m.$3, color: m.$4, size: 38),
+                      IconTile(icon: m.$3, color: m.$4, size: 38),
                       Gap.xs,
-                      Text(m.$2, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Text(m.$2, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                     ],
                   ),
                 ),
             ],
           ),
           Gap.m,
-          Container(
+          Glass(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: cs.outline),
-            ),
+            radius: BorderRadius.circular(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Masalan:', style: TextStyle(color: cs.onSurfaceVariant, fontWeight: FontWeight.w700)),
+                Text('SHUNDAY AYTING', style: TextStyle(color: cs.onSurfaceVariant, fontWeight: FontWeight.w600, fontSize: 12, letterSpacing: 0.4)),
                 Gap.xs,
                 for (final ex in const [
-                  '🚕 «Taksi 15 ming»',
-                  '💼 «Oylik 8 million»',
-                  '🤝 «Akmalga 500 ming berdim»',
-                  '⏰ «Ertaga soat 3 da bankka borish»',
+                  (CupertinoIcons.cart_fill, Color(0xFFFF9500), '«Kofe 25 ming»'),
+                  (CupertinoIcons.car_fill, Color(0xFF007AFF), '«Benzin 200 ming»'),
+                  (CupertinoIcons.gift_fill, Color(0xFF34C759), '«Bonus 2 million oldim»'),
+                  (CupertinoIcons.person_2_fill, Color(0xFFFF9500), '«Sardordan 1 million qarz oldim»'),
+                  (CupertinoIcons.alarm_fill, Color(0xFF5856D6), '«Ertaga soat 9 da dorixonaga borish»'),
                 ])
-                  Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text(ex)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(children: [
+                      IconTile(icon: ex.$1, color: ex.$2, size: 26),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(ex.$3, style: const TextStyle(fontSize: 15))),
+                    ]),
+                  ),
               ],
             ),
           ),

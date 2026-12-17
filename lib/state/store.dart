@@ -27,7 +27,7 @@ class Store extends ChangeNotifier {
   set currency(String v) => _setStr('currency', v);
 
   ThemeMode get themeMode =>
-      ThemeMode.values[_prefs.getInt('theme') ?? ThemeMode.dark.index];
+      ThemeMode.values[_prefs.getInt('theme') ?? ThemeMode.system.index];
   set themeMode(ThemeMode m) {
     _prefs.setInt('theme', m.index);
     notifyListeners();

@@ -1,6 +1,8 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-import '../core/theme.dart';
+import '../widgets/glass.dart';
 import 'add_sheet.dart';
 import 'finance.dart';
 import 'home.dart';
@@ -30,41 +32,33 @@ class _ShellState extends State<Shell> {
         children: const [HomeScreen(), FinanceScreen(), PlansScreen(), MoreScreen()],
       ),
       bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-        child: Container(
-          height: 70,
-          decoration: BoxDecoration(
-            color: cs.surface.withValues(alpha: 0.96),
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: cs.outline),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 24, offset: const Offset(0, 8))],
+        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+        child: Row(children: [
+          // iOS 26 uslubidagi "shisha" tab bar
+          Expanded(
+            child: _Glass(
+              child: Row(children: [
+                _item(0, CupertinoIcons.house_fill, CupertinoIcons.house, 'Asosiy'),
+                _item(1, CupertinoIcons.chart_pie_fill, CupertinoIcons.chart_pie, 'Moliya'),
+                _item(2, CupertinoIcons.calendar_today, CupertinoIcons.calendar, 'Rejalar'),
+                _item(3, CupertinoIcons.square_grid_2x2_fill, CupertinoIcons.square_grid_2x2, 'Yana'),
+              ]),
+            ),
           ),
-          child: Row(
-            children: [
-              _item(0, Icons.home_rounded, Icons.home_outlined, 'Asosiy'),
-              _item(1, Icons.insights_rounded, Icons.insights_outlined, 'Moliya'),
-              Expanded(
-                child: Center(
-                  child: GestureDetector(
-                    onTap: () => showAddSheet(context),
-                    child: Container(
-                      width: 54,
-                      height: 54,
-                      decoration: BoxDecoration(
-                        color: AppColors.accent,
-                        borderRadius: BorderRadius.circular(18),
-                        boxShadow: [BoxShadow(color: AppColors.accent.withValues(alpha: 0.35), blurRadius: 18, offset: const Offset(0, 6))],
-                      ),
-                      child: const Icon(Icons.add_rounded, size: 30, color: AppColors.onAccent),
-                    ),
-                  ),
-                ),
-              ),
-              _item(2, Icons.event_note_rounded, Icons.event_note_outlined, 'Rejalar'),
-              _item(3, Icons.grid_view_rounded, Icons.grid_view_outlined, 'Yana'),
-            ],
+          const SizedBox(width: 10),
+          GestureDetector(
+            onTap: () {
+              HapticFeedback.lightImpact();
+              showAddSheet(context);
+            },
+            child: Glass(
+              blur: true,
+              tint: cs.primary,
+              radius: BorderRadius.circular(32),
+              child: const SizedBox(width: 64, height: 64, child: Icon(CupertinoIcons.add, size: 28, color: Colors.white)),
+            ),
           ),
-        ),
+        ]),
       ),
     );
   }
@@ -72,20 +66,41 @@ class _ShellState extends State<Shell> {
   Widget _item(int i, IconData on, IconData off, String label) {
     final cs = Theme.of(context).colorScheme;
     final sel = _index == i;
-    final color = sel ? cs.primary : cs.onSurfaceVariant;
+    final color = sel ? cs.primary : cs.onSurface.withValues(alpha: 0.75);
     return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => _go(i),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(sel ? on : off, color: color, size: 24),
-            const SizedBox(height: 3),
-            Text(label, style: TextStyle(fontSize: 11.5, color: color, fontWeight: sel ? FontWeight.w700 : FontWeight.w500)),
-          ],
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          if (!sel) HapticFeedback.selectionClick();
+          _go(i);
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          margin: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: sel ? cs.onSurface.withValues(alpha: 0.08) : Colors.transparent,
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(sel ? on : off, color: color, size: 23),
+              const SizedBox(height: 2),
+              Text(label, style: TextStyle(fontSize: 10.5, color: color, fontWeight: sel ? FontWeight.w600 : FontWeight.w500)),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+class _Glass extends StatelessWidget {
+  final Widget child;
+  const _Glass({required this.child});
+
+  @override
+  Widget build(BuildContext context) =>
+      Glass(blur: true, radius: BorderRadius.circular(32), strength: 1.3, child: SizedBox(height: 64, child: child));
 }

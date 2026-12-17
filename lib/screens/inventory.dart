@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -36,10 +37,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Ombor')),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppColors.accent,
-        foregroundColor: AppColors.onAccent,
         onPressed: () => openProductForm(context),
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(CupertinoIcons.add),
         label: const Text('Mahsulot', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: ListView(
@@ -55,7 +54,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
           Gap.m,
           TextField(
             onChanged: (v) => setState(() => _query = v),
-            decoration: const InputDecoration(hintText: 'Mahsulot qidirish', prefixIcon: Icon(Icons.search_rounded)),
+            decoration: const InputDecoration(hintText: 'Mahsulot qidirish', prefixIcon: Icon(CupertinoIcons.search)),
           ),
           Gap.s,
           if (products.isEmpty)
@@ -70,7 +69,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
               child: AppCard(
                 onTap: () => push(context, ProductScreen(productId: p.id)),
                 child: Row(children: [
-                  Bubble(icon: Icons.inventory_2_outlined, color: p.low ? AppColors.expense : AppColors.stock),
+                  Bubble(icon: CupertinoIcons.cube_box, color: p.low ? AppColors.expense : AppColors.stock),
                   Gap.s,
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -122,7 +121,7 @@ class ProductScreen extends StatelessWidget {
     for (final x in store.products) {
       if (x.id == productId) p = x;
     }
-    if (p == null) return const Scaffold(body: Center(child: Text("Mahsulot o'chirilgan")));
+    if (p == null) return Scaffold(appBar: AppBar(), body: const Center(child: Text("Mahsulot o'chirilgan")));
     final product = p;
     final moves = store.stockMoves.where((m) => m.productId == productId).toList();
     final cur = store.currency;
@@ -130,7 +129,7 @@ class ProductScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(product.name),
-        actions: [IconButton(onPressed: () => openProductForm(context, product: product), icon: const Icon(Icons.edit_outlined))],
+        actions: [IconButton(onPressed: () => openProductForm(context, product: product), icon: const Icon(CupertinoIcons.pencil))],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 4, 18, 40),
@@ -150,11 +149,11 @@ class ProductScreen extends StatelessWidget {
           ),
           Gap.m,
           Row(children: [
-            _action(context, 'Kirim', Icons.add_box_outlined, AppColors.task, () => openMoveForm(context, product, StockKind.inbound)),
+            _action(context, 'Kirim', CupertinoIcons.plus_square, AppColors.task, () => openMoveForm(context, product, StockKind.inbound)),
             Gap.s,
-            _action(context, 'Sotuv', Icons.point_of_sale_rounded, AppColors.income, () => openMoveForm(context, product, StockKind.sale)),
+            _action(context, 'Sotuv', CupertinoIcons.cart, AppColors.income, () => openMoveForm(context, product, StockKind.sale)),
             Gap.s,
-            _action(context, 'Nasiya', Icons.receipt_long_outlined, AppColors.debt, () => openMoveForm(context, product, StockKind.credit)),
+            _action(context, 'Nasiya', CupertinoIcons.doc_text, AppColors.debt, () => openMoveForm(context, product, StockKind.credit)),
           ]),
           const SectionTitle('Harakatlar tarixi'),
           if (moves.isEmpty) Text("Hali harakat yo'q", style: TextStyle(color: cs.onSurfaceVariant)),
@@ -163,9 +162,9 @@ class ProductScreen extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               leading: Bubble(
                 icon: switch (m.type) {
-                  StockKind.inbound => Icons.south_rounded,
-                  StockKind.sale => Icons.north_rounded,
-                  StockKind.credit => Icons.schedule_rounded,
+                  StockKind.inbound => CupertinoIcons.arrow_down,
+                  StockKind.sale => CupertinoIcons.arrow_up,
+                  StockKind.credit => CupertinoIcons.clock,
                 },
                 color: switch (m.type) {
                   StockKind.inbound => AppColors.task,
@@ -222,7 +221,7 @@ Future<void> openProductForm(BuildContext context, {Product? product}) async {
           Expanded(child: Text(product == null ? 'Yangi mahsulot' : 'Mahsulot', style: Theme.of(ctx).textTheme.titleLarge)),
           if (product != null)
             IconButton(
-              icon: const Icon(Icons.delete_outline_rounded, color: AppColors.expense),
+              icon: const Icon(CupertinoIcons.trash, color: AppColors.expense),
               onPressed: () async {
                 if (await confirm(ctx, "Mahsulot o'chirilsinmi?") && ctx.mounted) {
                   await store.remove(p);
@@ -273,7 +272,7 @@ Future<void> openProductForm(BuildContext context, {Product? product}) async {
     await store.save(p);
   }
   for (final c in [name, unit, buy, sell, minQ, qty]) {
-    c.dispose();
+    disposeLater(c);
   }
 }
 
@@ -337,9 +336,9 @@ Future<void> openMoveForm(BuildContext context, Product p, StockKind kind) async
   final q = parseAmountInput(qty.text) ?? 0;
   final pr = parseAmountInput(price.text) ?? 0;
   final cust = customer.text.trim();
-  qty.dispose();
-  price.dispose();
-  customer.dispose();
+  disposeLater(qty);
+  disposeLater(price);
+  disposeLater(customer);
   if (ok == true && q > 0) {
     await store.addStockMove(
       StockMove(productId: p.id, type: kind, qty: q, price: pr, customer: cust),
